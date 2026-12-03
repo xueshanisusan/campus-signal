@@ -1,8 +1,8 @@
 /** Campus name used in the spoken intro (text). */
-export const CAMPUS_NAME = "City College of New York";
+export const CAMPUS_NAME = "MIT";
 
 /** RSS feed URLs for the campus (URL strings). */
-export const FEED_URLS = ["https://www.ccny.cuny.edu/news/feed"] as const;
+export const FEED_URLS = ["https://news.mit.edu/rss/feed"] as const;
 
 /** Campus timezone used to decide what "today" is (IANA timezone name). */
 export const CAMPUS_TIMEZONE = "America/New_York";
@@ -21,7 +21,7 @@ export const TTS_RADIO_FILTER =
 export type TtsEngine = "piper" | "seed";
 
 /** Selected TTS engine: 'piper' (default; tests and local, no credentials) or 'seed' (production). Read from TTS_ENGINE; unset means piper. Left as text so an unknown value is reported by selectTtsAdapter. */
-export const TTS_ENGINE: string = process.env.TTS_ENGINE ?? "piper";
+export const TTS_ENGINE: string = process.env.TTS_ENGINE || "piper";
 
 /** Per-engine ffmpeg -af filter chain (ffmpeg filtergraph text). An empty string means no -af argument. */
 export const TTS_ENGINE_FILTERS: Record<TtsEngine, string> = {
@@ -30,7 +30,7 @@ export const TTS_ENGINE_FILTERS: Record<TtsEngine, string> = {
 };
 
 /** OpenRouter model id for Seed TTS (text). Override with SEED_TTS_MODEL. */
-export const SEED_TTS_MODEL: string = process.env.SEED_TTS_MODEL ?? "bytedance-seed/seed-audio-1-0";
+export const SEED_TTS_MODEL: string = process.env.SEED_TTS_MODEL || "bytedance-seed/seed-audio-1-0";
 
 /**
  * Seed speaker id (text, provider-specific). OPEN QUESTION in product.md: deliberately NOT guessed.
@@ -38,8 +38,8 @@ export const SEED_TTS_MODEL: string = process.env.SEED_TTS_MODEL ?? "bytedance-s
  */
 export const SEED_TTS_VOICE: string = process.env.SEED_TTS_VOICE ?? "";
 
-/** Timeout for one Seed TTS request (milliseconds). */
-export const SEED_TTS_TIMEOUT_MS = 60_000;
+/** Timeout for one Seed TTS request (milliseconds). A 1,778-character script took 67.5 s, so 60 s was too short; two attempts must still fit BUILD_BUDGET_SECONDS. */
+export const SEED_TTS_TIMEOUT_MS = 120_000;
 
 /** Piper executable, looked up on PATH (command name or absolute path). */
 export const PIPER_BINARY = "piper";
@@ -145,7 +145,7 @@ export const WEB_DEFAULT_PORT = 8787;
 export const WEB_DEFAULT_HOST = "0.0.0.0";
 
 /** Selected summarizer LLM mode: 'http' (default; the HTTP LLM adapter) or 'kiro-cli' (runs the kiro-cli executable as a subprocess). Read from LLM_MODE; unset means http. Left as text so an unknown value is reported by selectLlmAdapter. */
-export const LLM_MODE: string = process.env.LLM_MODE ?? "http";
+export const LLM_MODE: string = process.env.LLM_MODE || "http";
 
 /** OpenRouter chat-completions URL used as the default LLM endpoint (URL). Override with LLM_API_URL. */
 export const LLM_API_URL_DEFAULT = "https://openrouter.ai/api/v1/chat/completions";

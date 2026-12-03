@@ -37,6 +37,7 @@ export function buildPrompt(sourceText: string, targetWords: number): string {
     "Use only facts, names, numbers and dates that appear in the material below. Do not add anything else.",
     "Do not state the outlet name or the date; the briefing intro does that. Name a source only when attributing a specific claim.",
     "Write plain spoken prose: no headings, lists or markup.",
+    "Reply with the story text only. Do not open with a lead-in such as \"Here is\" or \"Sure\", and add nothing after the story.",
     "",
     "OPENING OF THE ARTICLE:",
     opening,

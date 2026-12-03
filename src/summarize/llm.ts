@@ -44,8 +44,8 @@ export function createEnvLlmAdapter(
   return {
     async complete(req) {
       const apiKey = env.LLM_API_KEY;
-      const url = env.LLM_API_URL ?? LLM_API_URL_DEFAULT;
-      const model = env.LLM_MODEL ?? LLM_MODEL_DEFAULT;
+      const url = env.LLM_API_URL || LLM_API_URL_DEFAULT;
+      const model = env.LLM_MODEL || LLM_MODEL_DEFAULT;
       if (!apiKey) {
         return {
           ok: false,
