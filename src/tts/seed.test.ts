@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FFMPEG_BINARY, HTTP_RETRY_COUNT, SEED_TTS_MODEL } from "../config/index.js";
+import { FFMPEG_BINARY, HTTP_RETRY_COUNT, SEED_STYLE_DIRECTION, SEED_STYLE_ENDING, SEED_TTS_MODEL } from "../config/index.js";
 import { ASSUMED_TTS_AUDIO_FORMAT } from "../config/tts-format.js";
 import { createSeedAdapter, type SeedRequestOptions, type SeedSpeechRequest, type SpeechClient } from "./seed.js";
 import { wrapSeedInput } from "./seed-style.js";
@@ -73,6 +73,20 @@ describe("Seed adapter request and result", () => {
     expect(requests[0]?.speechRequest).not.toHaveProperty("voice");
     expect(options[0]?.retries).toEqual({ strategy: "none" });
     expect(options[0]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("input contains the style direction, the whitespace-collapsed script and the style ending", async () => {
+    const { client, requests } = fakeClient([ok]);
+    const { runner } = fakeRunner();
+    const script = "  Bunker  twelve\nreports   a thaw.\n\n  Stay   sharp.  ";
+    const collapsed = "Bunker twelve reports a thaw. Stay sharp.";
+    await createSeedAdapter({ client, env, runner, tempRoot: root }).synthesize(script, "v", live);
+    const input = requests[0]?.speechRequest.input ?? "";
+    expect(input).toContain(SEED_STYLE_DIRECTION);
+    expect(input).toContain(collapsed);
+    expect(input).toContain(SEED_STYLE_ENDING);
+    expect(input.indexOf(SEED_STYLE_DIRECTION)).toBeLessThan(input.indexOf(collapsed));
+    expect(input.indexOf(collapsed)).toBeLessThan(input.indexOf(SEED_STYLE_ENDING));
   });
 
   it("sends voice only when set, and ignores the Piper voice id argument", async () => {

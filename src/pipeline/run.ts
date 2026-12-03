@@ -23,7 +23,7 @@ import { summarize } from "../summarize/summarize.js";
 import type { LlmAdapter } from "../summarize/llm.js";
 import type { TtsAdapter } from "../tts/tts.js";
 import type { FeedItem } from "../types.js";
-import { assembleScript, buildIntro } from "../publish/assemble.js";
+import { assembleScript, buildDateline, buildIntro } from "../publish/assemble.js";
 import { measureMp3DurationSeconds } from "../publish/duration.js";
 import { type EpisodeJson, parseEpisode } from "../publish/episode-json.js";
 import { generatedFor } from "../publish/generated-for.js";
@@ -222,7 +222,7 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   });
   const script = assembleScript(
     intro,
-    survivors.map((s) => s.script),
+    survivors.map((s) => `${buildDateline(s.item.pubDate)} ${s.script}`),
   );
   const words = wordCount(script);
   if (!isAcceptableLength(words, count)) {

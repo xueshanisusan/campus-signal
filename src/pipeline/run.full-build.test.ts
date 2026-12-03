@@ -2,7 +2,12 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, mkdirSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CAMPUS_TIMEZONE } from "../config/index.js";
+import {
+  CAMPUS_TIMEZONE,
+  STORY_WORDS_PASS_1,
+  STORY_WORDS_PASS_2_ONE_STORY,
+  STORY_WORDS_PASS_2_TWO_STORIES,
+} from "../config/index.js";
 import type { HttpClient } from "../lib/http.js";
 import { createLogger } from "../lib/log.js";
 import { generatedFor } from "../publish/generated-for.js";
@@ -15,6 +20,9 @@ import { runPipeline, type PipelineOutcome } from "./run.js";
 import type { LlmError } from "../summarize/llm.js";
 
 const FIXTURE = readFileSync(join(process.cwd(), "content", "fixtures", "synthetic-3-items.xml"), "utf8");
+const P1 = STORY_WORDS_PASS_1;
+const P2_TWO = STORY_WORDS_PASS_2_TWO_STORIES;
+const P2_ONE = STORY_WORDS_PASS_2_ONE_STORY;
 const NOW = new Date("2026-11-20T17:00:00Z");
 
 const GUID_BUOY = "https://example.test/2026/tide-desalination-buoy-1116";
@@ -56,7 +64,11 @@ function targetOf(prompt: string): number {
 }
 
 /** Story length per target: keeps the totals inside the Length_Budget for each story count. */
-const LEN: Record<number, number> = { 85: 70, 120: 100, 165: 125 };
+const LEN: Record<number, number> = {
+  [STORY_WORDS_PASS_1]: 70,
+  [STORY_WORDS_PASS_2_TWO_STORIES]: 100,
+  [STORY_WORDS_PASS_2_ONE_STORY]: 125,
+};
 
 type Override = (key: Key, target: number) => Result<string, LlmError> | undefined;
 
@@ -128,9 +140,9 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
 
     expect(outcome).toEqual({ status: "published", selectedItemIds: [GUID_BIRDS, GUID_SLEEP, GUID_BUOY] });
     expect(llm.calls).toHaveLength(3);
-    for (const c of llm.calls) expect(targetOf(c.prompt)).toBe(85);
+    for (const c of llm.calls) expect(targetOf(c.prompt)).toBe(STORY_WORDS_PASS_1);
     expect(tts.scripts).toHaveLength(1);
-    expect(tts.scripts[0]).not.toContain("short briefing today");
+    expect(tts.scripts[0]).not.toContain("short briefing");
     expect(files()).toEqual(["episode.json", "episode.mp3"]);
     expect(statSync(join(dir, "episode.mp3")).mtimeMs).toBeLessThanOrEqual(statSync(join(dir, "episode.json")).mtimeMs);
 
@@ -143,29 +155,29 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
     expect(lines.some((l) => l.event === "build-end" && l.status === "published")).toBe(true);
   });
 
-  it("2 survivors: pass 2 at 120 words, each survivor grounded once more, short-briefing intro", async () => {
+  it("2 survivors: pass 2 at the two-story target, each survivor grounded once more, short-briefing intro", async () => {
     const llm = makeLlm((key) => (key === "buoy" ? fail() : undefined));
     const tts = spyTts();
     const outcome = await run(llm, tts);
 
     expect(outcome.status).toBe("published");
-    expect(llm.calls.map((c) => targetOf(c.prompt))).toEqual([85, 85, 85, 120, 120]);
-    const pass2 = lines.filter((l) => l.stage === "summarize" && l.targetWords === 120);
+    expect(llm.calls.map((c) => targetOf(c.prompt))).toEqual([P1, P1, P1, P2_TWO, P2_TWO]);
+    const pass2 = lines.filter((l) => l.stage === "summarize" && l.targetWords === STORY_WORDS_PASS_2_TWO_STORIES);
     expect(pass2.map((l) => l.guid)).toEqual([GUID_BIRDS, GUID_SLEEP]);
     expect(tts.scripts).toHaveLength(1);
-    expect(tts.scripts[0]).toContain("short briefing today");
+    expect(tts.scripts[0]).toContain("It is a short briefing today, with two stories.");
     expect(episode().stories[0]!.script).toBe(story(LEADS.birds, 100));
     expect(drops()).toEqual([expect.objectContaining({ guid: GUID_BUOY, reason: "summarize-failed" })]);
   });
 
-  it("1 survivor: pass 2 at 165 words, short-briefing intro", async () => {
+  it("1 survivor: pass 2 at the one-story target, short-briefing intro", async () => {
     const llm = makeLlm((key) => (key === "birds" ? undefined : fail()));
     const tts = spyTts();
     const outcome = await run(llm, tts);
 
     expect(outcome).toEqual({ status: "published", selectedItemIds: [GUID_BIRDS, GUID_SLEEP, GUID_BUOY] });
-    expect(llm.calls.map((c) => targetOf(c.prompt))).toEqual([85, 85, 85, 165]);
-    expect(tts.scripts[0]).toContain("short briefing today");
+    expect(llm.calls.map((c) => targetOf(c.prompt))).toEqual([P1, P1, P1, P2_ONE]);
+    expect(tts.scripts[0]).toContain("It is a short briefing today, with one story.");
     const ep = episode();
     expect(ep.stories).toHaveLength(1);
     expect(ep.stories[0]!.guid).toBe(GUID_BIRDS);
@@ -200,7 +212,7 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
 
   it("logs a grounding-failed drop with guid, reason and the missing token", async () => {
     const llm = makeLlm((key, target) =>
-      key === "birds" && target === 85
+      key === "birds" && target === STORY_WORDS_PASS_1
         ? { ok: true, value: story(LEADS.birds, 70, "Zanzibar") }
         : undefined,
     );
@@ -222,4 +234,20 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
     expect(drops()).toEqual([expect.objectContaining({ guid: GUID_SLEEP, reason: "summarize-failed" })]);
     expect(episode().stories.map((s) => s.guid)).toEqual([GUID_BIRDS, GUID_BUOY]);
   });
-});
+
+  it("keeps a story whose pubDate month is absent from its article; the Dateline is spoken but not stored", async () => {
+    // The birdsong article never mentions November, but its pubDate is 20 Nov 2026.
+    const birdsArticle = /<item>(?:(?!<\/item>)[\s\S])*arctic-birdsong-recordings-1120[\s\S]*?<\/item>/.exec(FIXTURE)![0];
+    expect(birdsArticle).not.toMatch(/November/);
+
+    const tts = spyTts();
+    const outcome = await run(makeLlm(), tts);
+
+    expect(outcome.status).toBe("published");
+    expect(drops()).toEqual([]);
+    const spoken = tts.scripts[0]!;
+    const stored = episode().stories[0]!.script;
+    expect(episode().stories[0]!.guid).toBe(GUID_BIRDS);
+    expect(spoken).toContain(`November twentieth. ${stored}`);
+    expect(stored).not.toMatch(/November|twentieth/);
+  });});

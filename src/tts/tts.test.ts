@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FFMPEG_BINARY, PIPER_BINARY, PIPER_VOICE_MODEL_DIR, TTS_ENGINE_FILTERS, TTS_RADIO_FILTER, TTS_SENTENCE_SILENCE_SECONDS, VOICE_ID } from "../config/index.js";
+import { FFMPEG_BINARY, PIPER_BINARY, PIPER_VOICE_MODEL_DIR, SEED_STYLE_DIRECTION, SEED_STYLE_ENDING, TTS_ENGINE_FILTERS, TTS_RADIO_FILTER, TTS_SENTENCE_SILENCE_SECONDS, VOICE_ID } from "../config/index.js";
 import { ASSUMED_TTS_AUDIO_FORMAT } from "../config/tts-format.js";
 import { measureMp3DurationSeconds } from "../publish/duration.js";
 import { createFakeTtsAdapter } from "./fake.js";
@@ -67,6 +67,16 @@ describe("local TTS adapter arguments", () => {
     expect(a[a.indexOf("-ac") + 1]).toBe("1");
     expect(a[a.indexOf("-c:a") + 1]).toBe("libmp3lame");
     expect(a[a.indexOf("-b:a") + 1]).toBe("48k");
+  });
+
+  it("piper stdin equals the plain script with no Seed style direction or ending", async () => {
+    const { runner, calls } = fakeRunner();
+    const script = "Bunker twelve reports a thaw. Stay sharp.";
+    await createLocalTtsAdapter({ runner, tempRoot: root }).synthesize(script, "v", signal);
+    const stdin = (calls[0] as ProcessSpec).stdin;
+    expect(stdin).toBe(script);
+    expect(stdin).not.toContain(SEED_STYLE_DIRECTION);
+    expect(stdin).not.toContain(SEED_STYLE_ENDING);
   });
 
   it("a changed constant changes the ffmpeg arguments", async () => {

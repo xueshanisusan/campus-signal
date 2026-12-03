@@ -32,7 +32,7 @@ Secondary: a screen-reader user who wants the day's news as one linear audio str
 
 1. Ingest campus RSS feed(s).
 2. Extract full article text (feeds usually carry only an excerpt).
-3. Summarize into a spoken script of 60–120 s, neutral tone, outlet and date stated once in the intro.
+3. Summarize into a spoken script of 60–120 s in the Bunker B-12 tone: a 1950s retro-futuristic radio bulletin heard through a damaged AM radio during a nuclear war. The theme comes from the fixed intro and outro, a per-story Dateline spoken before each story, and a Seed-only style direction. Story text itself stays short, dramatic and factual. No outlet is named; the intro says the news comes "from around City College", and each Dateline gives that story's date.
 4. Synthesize one MP3 per campus per day.
 5. Student hears one continuous briefing MP3. No keypad interaction in v1. Scripts are stored per story and concatenated at publish time, so adding skip later is a playback change, not a data migration.
 
@@ -46,7 +46,8 @@ Two performance requirements that shape everything:
 - **Length is a feature.** 60–120 s ≈ 150–300 English words at 150 wpm. A 400-word script is a defect.
 - **No invented facts.** Every sentence traces to source text. If extraction is thin or a claim can't be grounded, drop the story. If no story survives, or the final script is under 150 words, publish nothing. Never fill a gap with plausible background — this is news, not content.
 - **Audio alone must be sufficient.** No information may live only in a visual UI.
-- **Attribution once.** The intro states the outlet and date once. A story names its source only when attributing a specific claim.
+- **Attribution.** No template (intro, outro, Dateline) names an outlet. The intro says "from around City College" and each story's Dateline states its date. A story names its source only when attributing a specific claim.
+- **Audible over noise.** The announcer's voice stays audible over loud background noise.
 - **One briefing per campus per day, cached** — not regenerated per caller.
 
 ## Demo source (decided)
@@ -81,9 +82,12 @@ campus, claim "swap the config, get another campus".
 ## OPEN QUESTIONS — Kiro: if a task depends on one of these, STOP and ask.
 - [x] Which campus, which feed URL? Official RSS, or scrape the news index?
 - [x] Phone number: Twilio trial number acceptable? Who owns it?
-- [x] Voice: two engines behind one adapter. Local Piper + ffmpeg is the default for tests and local runs (no cost, no credentials). ByteDance Seed Audio 1.0 (`bytedance-seed/seed-audio-1-0`, non-streaming) through OpenRouter is the production demo voice, chosen by the team for voice quality; selected by `TTS_ENGINE`. Polly and ElevenLabs rejected on cost. Listen test over a phone speaker still pending for each engine. OpenRouter bills per call, which is why TTS stays batch-only (requirement 17).
+- [x] Voice: two engines behind one adapter. Local Piper + ffmpeg is the default for tests and local runs (no cost, no credentials). ByteDance Seed Audio 1.0 (`bytedance-seed/seed-audio-1-0`, non-streaming) through OpenRouter is the production demo voice, chosen by the team for voice quality; selected by `TTS_ENGINE`. Polly and ElevenLabs rejected on cost. Listen check that the announcer's voice stays audible over loud background noise, for each engine. OpenRouter bills per call, which is why TTS stays batch-only (requirement 17).
 - [x] Seed TTS endpoint, auth and model: resolved. `POST https://openrouter.ai/api/v1/audio/speech`, `Authorization: Bearer <OPENROUTER_API_KEY>`, model `bytedance-seed/seed-audio-1-0`, `response_format` `mp3`. The same `OPENROUTER_API_KEY` could later serve the summarizer LLM behind `summarize/summarize.ts`; that work is not planned here.
-- [ ] Seed speaker id (`SEED_TTS_VOICE`): OpenRouter publishes no voice list for this model, so choose the id by listening test with `scripts/synthesize-seed-sample.ts` (task 19.5). Do not guess. Kiro: if a task depends on this value, STOP and ask. Fallback only if voice selection proves unworkable: streaming sibling `bytedance-seed/seed-tts-3-0`, which has a published voice list.
+- [x] Seed speaker id (`SEED_TTS_VOICE`): closed. It stays at its default (empty, so no `voice` field is sent) by user choice. Do not pick or guess an id.
+
+## Known risk: Seed treats the whole input as a generation prompt
+Seed Audio 1.0 reads the entire `input` as a prompt for generation, which holds the style direction, the `Announcer:` script line and the ending direction. It may paraphrase the script or read the directions aloud. Mitigation: a manual listen check after each build, confirming the spoken words match the script and no direction is spoken. Tests cannot cover this because they never call Seed.
 
 ## Submission requirements that affect the code
 
