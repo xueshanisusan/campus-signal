@@ -15,10 +15,11 @@ type RawItem = {
   guid?: string;
   pubDate?: string;
   contentEncoded?: string;
+  descriptionRaw?: string;
 };
 
 const parser = new Parser<Record<string, never>, RawItem>({
-  customFields: { item: [["content:encoded", "contentEncoded"]] },
+  customFields: { item: [["content:encoded", "contentEncoded"], ["description", "descriptionRaw"]] },
 });
 
 function nonEmpty(v: unknown): v is string {
@@ -27,6 +28,7 @@ function nonEmpty(v: unknown): v is string {
 
 /**
  * Parse an RSS document. Only `guid`, `title`, `pubDate` and `content:encoded` are read.
+ * When an item has no `content:encoded`, its `description` is used instead (some feeds, such as CCNY, carry the full text there).
  * Items missing a field, or with an unparseable `pubDate`, are returned in `skipped`.
  */
 export async function parseFeed(xml: string): Promise<Result<IngestResult, IngestError>> {
@@ -40,7 +42,8 @@ export async function parseFeed(xml: string): Promise<Result<IngestResult, Inges
   const skipped: SkippedItem[] = [];
   for (const raw of feed.items) {
     const title = nonEmpty(raw.title) ? raw.title : "(untitled)";
-    if (!nonEmpty(raw.guid) || !nonEmpty(raw.title) || !nonEmpty(raw.pubDate) || !nonEmpty(raw.contentEncoded)) {
+    const body = nonEmpty(raw.contentEncoded) ? raw.contentEncoded : raw.descriptionRaw;
+    if (!nonEmpty(raw.guid) || !nonEmpty(raw.title) || !nonEmpty(raw.pubDate) || !nonEmpty(body)) {
       skipped.push({ title, reason: "missing-field" });
       continue;
     }
@@ -48,7 +51,7 @@ export async function parseFeed(xml: string): Promise<Result<IngestResult, Inges
       skipped.push({ title, reason: "bad-date" });
       continue;
     }
-    items.push({ guid: raw.guid, title: raw.title, pubDate: raw.pubDate, contentEncoded: raw.contentEncoded });
+    items.push({ guid: raw.guid, title: raw.title, pubDate: raw.pubDate, contentEncoded: body });
   }
   return { ok: true, value: { items, skipped } };
 }

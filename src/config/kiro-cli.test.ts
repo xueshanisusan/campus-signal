@@ -5,6 +5,8 @@ import {
   KIRO_CLI_STDERR_EXCERPT_CHARS,
   KIRO_CLI_STDOUT_LIMIT_BYTES,
   KIRO_CLI_TIMEOUT_MS,
+  LLM_API_URL_DEFAULT,
+  LLM_MODEL_DEFAULT,
 } from "./index.js";
 
 describe("Kiro CLI config constants", () => {
@@ -52,5 +54,18 @@ describe("LLM_MODE default", () => {
   it("defaults to 'http' when LLM_MODE is unset", async () => {
     const mod = await import("./index.js");
     expect(mod.LLM_MODE).toBe("http");
+  });
+});
+
+describe("LLM config defaults", () => {
+  it("LLM_API_URL_DEFAULT is a non-empty https URL", () => {
+    expect(typeof LLM_API_URL_DEFAULT).toBe("string");
+    expect(LLM_API_URL_DEFAULT.length).toBeGreaterThan(0);
+    expect(LLM_API_URL_DEFAULT.startsWith("https://")).toBe(true);
+  });
+
+  it("LLM_MODEL_DEFAULT is a non-empty string", () => {
+    expect(typeof LLM_MODEL_DEFAULT).toBe("string");
+    expect(LLM_MODEL_DEFAULT.length).toBeGreaterThan(0);
   });
 });

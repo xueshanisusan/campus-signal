@@ -1,5 +1,7 @@
 # Kiroween Project
 
+MIT License — see [LICENSE](LICENSE)
+
 ## What Is This?
 
 ## Implement Process
@@ -49,20 +51,28 @@ Notes:
 - Cost: OpenRouter bills per call, about $0.15 per minute of audio. A 60 to 120 s Episode costs roughly $0.15 to $0.30 (one build, one call).
 - Still to do: the Seed speaker id has not been chosen. Pick it by listening test with the manual sample script `scripts/synthesize-seed-sample.ts` (task 19.5), then set `SEED_TTS_VOICE`. Also confirm the Seed voice is intelligible over a phone speaker outdoors.
 
-## LLM mode (`LLM_MODE`)
+## LLM configuration
 
 The summarizer calls an LLM through `summarize/summarize.ts`. `LLM_MODE` (read in `src/config/index.ts`) selects how:
 
-- `http` (default when `LLM_MODE` is unset): the existing HTTP LLM call through `src/lib/http.ts`.
-- `kiro-cli`: runs the Kiro CLI as a subprocess instead of the HTTP call.
+- `http` (default): HTTP call through `src/lib/http.ts` to any OpenAI-compatible endpoint. **Use this for the production demo.**
+- `kiro-cli`: runs the Kiro CLI as a subprocess (spends Kiro credits; needs Kiro CLI installed and logged in; runs only in the batch job).
+
+Environment variables for `http` mode (see `.env.example`):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LLM_API_KEY` | _(required)_ | Bearer token. Set to your OpenRouter API key. When using OpenRouter for both LLM and TTS, `LLM_API_KEY` and `OPENROUTER_API_KEY` take the **same value**. |
+| `LLM_API_URL` | `https://openrouter.ai/api/v1/chat/completions` | Endpoint URL. Accepts any OpenAI-compatible chat-completions endpoint; override to point at a different provider. |
+| `LLM_MODEL` | `google/gemini-2.0-flash-exp:free` | Model identifier. Any model the endpoint supports can be named here. |
+
+No LLM call happens at request time. The web player and phone line only serve the pre-generated MP3.
 
 Using `kiro-cli`:
 
 - Kiro CLI must be installed and on your `PATH`, and you must be logged in (`kiro-cli login`).
 - It spends Kiro credits.
-- It runs only in the batch job `scripts/build-briefing.ts`. The web player and phone line make no LLM call at request time.
-
-Example: `LLM_MODE=kiro-cli npm run build-briefing`.
+- Example: `LLM_MODE=kiro-cli npm run build-briefing`.
 
 ## Generate voice samples
 

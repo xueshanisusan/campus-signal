@@ -42,8 +42,16 @@ describe("parseFeed", () => {
     ]);
   });
 
-  it("skips an item with missing content:encoded", async () => {
+  it("uses description when content:encoded is missing", async () => {
     const xml = mod(/<content:encoded>[\s\S]*?<\/content:encoded>/, "");
+    const { items, skipped } = await parseOk(xml);
+    expect(items).toHaveLength(3);
+    expect(skipped).toHaveLength(0);
+    expect(items[0]!.contentEncoded.length).toBeGreaterThan(0);
+  });
+
+  it("skips an item with neither content:encoded nor description", async () => {
+    const xml = mod(/<content:encoded>[\s\S]*?<\/content:encoded>/, "").replace(/<description>A small buoy[^<]*<\/description>/, "");
     const { items, skipped } = await parseOk(xml);
     expect(items).toHaveLength(2);
     expect(skipped).toHaveLength(1);

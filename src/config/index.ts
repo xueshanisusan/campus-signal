@@ -1,8 +1,8 @@
 /** Campus name used in the spoken intro (text). */
-export const CAMPUS_NAME = "MIT";
+export const CAMPUS_NAME = "City College of New York";
 
 /** RSS feed URLs for the campus (URL strings). */
-export const FEED_URLS = ["https://news.mit.edu/rss/feed"] as const;
+export const FEED_URLS = ["https://www.ccny.cuny.edu/news/feed"] as const;
 
 /** Campus timezone used to decide what "today" is (IANA timezone name). */
 export const CAMPUS_TIMEZONE = "America/New_York";
@@ -146,6 +146,12 @@ export const WEB_DEFAULT_HOST = "0.0.0.0";
 
 /** Selected summarizer LLM mode: 'http' (default; the HTTP LLM adapter) or 'kiro-cli' (runs the kiro-cli executable as a subprocess). Read from LLM_MODE; unset means http. Left as text so an unknown value is reported by selectLlmAdapter. */
 export const LLM_MODE: string = process.env.LLM_MODE ?? "http";
+
+/** OpenRouter chat-completions URL used as the default LLM endpoint (URL). Override with LLM_API_URL. */
+export const LLM_API_URL_DEFAULT = "https://openrouter.ai/api/v1/chat/completions";
+
+/** Default OpenRouter model for summarization (model identifier). Override with LLM_MODEL. */
+export const LLM_MODEL_DEFAULT = "google/gemini-2.0-flash-exp:free";
 
 /** kiro-cli executable, looked up on PATH (command name or absolute path). */
 export const KIRO_CLI_BINARY = "kiro-cli";

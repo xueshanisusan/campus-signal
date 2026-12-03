@@ -1,3 +1,4 @@
+import { LLM_API_URL_DEFAULT, LLM_MODEL_DEFAULT } from "../config/index.js";
 import type { HttpClient } from "../lib/http.js";
 import type { Result } from "../types.js";
 
@@ -34,7 +35,7 @@ export class FakeLlm implements LlmAdapter {
 /**
  * Real provider adapter: an OpenAI-compatible chat-completions endpoint called through
  * the shared HttpClient (which applies timeout and HTTP_RETRY_COUNT retries).
- * Env: LLM_API_KEY, LLM_API_URL, LLM_MODEL. Missing values give a typed "not-configured" error.
+ * Env: LLM_API_KEY (required), LLM_API_URL (defaults to LLM_API_URL_DEFAULT), LLM_MODEL (defaults to LLM_MODEL_DEFAULT).
  */
 export function createEnvLlmAdapter(
   http: HttpClient,
@@ -43,12 +44,12 @@ export function createEnvLlmAdapter(
   return {
     async complete(req) {
       const apiKey = env.LLM_API_KEY;
-      const url = env.LLM_API_URL;
-      const model = env.LLM_MODEL;
-      if (!apiKey || !url || !model) {
+      const url = env.LLM_API_URL ?? LLM_API_URL_DEFAULT;
+      const model = env.LLM_MODEL ?? LLM_MODEL_DEFAULT;
+      if (!apiKey) {
         return {
           ok: false,
-          error: { kind: "not-configured", message: "LLM_API_KEY, LLM_API_URL and LLM_MODEL must be set" },
+          error: { kind: "not-configured", message: "LLM_API_KEY must be set" },
         };
       }
       const res = await http.request({

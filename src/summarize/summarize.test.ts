@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STORY_WORDS_PASS_1 } from "../config/index.js";
+import { LLM_API_URL_DEFAULT, LLM_MODEL_DEFAULT, STORY_WORDS_PASS_1 } from "../config/index.js";
 import type { HttpClient } from "../lib/http.js";
 import { createEnvLlmAdapter, FakeLlm } from "./llm.js";
 import { impactSentence, openingParagraphs } from "./prompt.js";
@@ -61,13 +61,56 @@ describe("summarize", () => {
 describe("createEnvLlmAdapter", () => {
   const signal = new AbortController().signal;
 
-  it("returns not-configured without credentials, making no request", async () => {
+  it("returns not-configured when LLM_API_KEY is missing, making no request", async () => {
     let called = false;
     const http: HttpClient = { request: async () => ((called = true), { ok: true, value: { status: 200, body: "" } }) };
     const r = await createEnvLlmAdapter(http, {}).complete({ prompt: "p", signal });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error.kind).toBe("not-configured");
+    if (!r.ok) {
+      expect(r.error.kind).toBe("not-configured");
+      expect(r.error.message).toBe("LLM_API_KEY must be set");
+    }
     expect(called).toBe(false);
+  });
+
+  it("uses LLM_API_URL_DEFAULT and LLM_MODEL_DEFAULT when only LLM_API_KEY is set", async () => {
+    let sentUrl = "";
+    let sentModel = "";
+    const http: HttpClient = {
+      request: async (req) => {
+        sentUrl = req.url;
+        sentModel = JSON.parse(req.body as string).model as string;
+        return { ok: true, value: { status: 200, body: JSON.stringify({ choices: [{ message: { content: "Reply." } }] }) } };
+      },
+    };
+    const r = await createEnvLlmAdapter(http, { LLM_API_KEY: "k" }).complete({ prompt: "p", signal });
+    expect(r).toEqual({ ok: true, value: "Reply." });
+    expect(sentUrl).toBe(LLM_API_URL_DEFAULT);
+    expect(sentModel).toBe(LLM_MODEL_DEFAULT);
+  });
+
+  it("uses explicit LLM_API_URL when set", async () => {
+    let sentUrl = "";
+    const http: HttpClient = {
+      request: async (req) => {
+        sentUrl = req.url;
+        return { ok: true, value: { status: 200, body: JSON.stringify({ choices: [{ message: { content: "X." } }] }) } };
+      },
+    };
+    await createEnvLlmAdapter(http, { LLM_API_KEY: "k", LLM_API_URL: "https://custom.test/v1" }).complete({ prompt: "p", signal });
+    expect(sentUrl).toBe("https://custom.test/v1");
+  });
+
+  it("uses explicit LLM_MODEL when set", async () => {
+    let sentModel = "";
+    const http: HttpClient = {
+      request: async (req) => {
+        sentModel = JSON.parse(req.body as string).model as string;
+        return { ok: true, value: { status: 200, body: JSON.stringify({ choices: [{ message: { content: "X." } }] }) } };
+      },
+    };
+    await createEnvLlmAdapter(http, { LLM_API_KEY: "k", LLM_MODEL: "my/custom-model" }).complete({ prompt: "p", signal });
+    expect(sentModel).toBe("my/custom-model");
   });
 
   it("posts a non-streaming request and parses the reply; http failure is typed", async () => {

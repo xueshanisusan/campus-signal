@@ -7,7 +7,7 @@ const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe("buildIntro", () => {
   it("3 survivors: 20 words, outlet and date once, no short-briefing wording", () => {
-    const intro = buildIntro({ survivorCount: 3, now });
+    const intro = buildIntro({ survivorCount: 3, now, campusName: "MIT" });
     expect(words(intro)).toBe(INTRO_WORDS);
     expect(intro.match(/MIT/g)).toHaveLength(1);
     expect(intro.match(/November 24/g)).toHaveLength(1);
@@ -16,14 +16,14 @@ describe("buildIntro", () => {
   });
 
   it("2 survivors: short briefing today, 20 words", () => {
-    const intro = buildIntro({ survivorCount: 2, now });
+    const intro = buildIntro({ survivorCount: 2, now, campusName: "MIT" });
     expect(intro).toContain("short briefing today");
     expect(intro).toContain("two stories");
     expect(words(intro)).toBe(INTRO_WORDS);
   });
 
   it("1 survivor: short briefing today, 20 words", () => {
-    const intro = buildIntro({ survivorCount: 1, now });
+    const intro = buildIntro({ survivorCount: 1, now, campusName: "MIT" });
     expect(intro).toContain("short briefing today");
     expect(intro).toContain("one story");
     expect(words(intro)).toBe(INTRO_WORDS);
