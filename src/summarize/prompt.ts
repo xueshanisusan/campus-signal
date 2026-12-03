@@ -32,10 +32,13 @@ export function buildPrompt(sourceText: string, targetWords: number): string {
   const opening = openingParagraphs(sourceText);
   const impact = impactSentence(sourceText);
   return [
-    `Write a spoken news story of about ${targetWords} words for a radio-style campus briefing.`,
-    "Lead with what happened, using the opening of the article below. Then add why it matters, using the impact sentence.",
+    `Write a spoken news story of about ${targetWords} words for a dramatic radio-announcer campus briefing.`,
+    "Write short, dramatic radio-announcer sentences.",
+    "Use one short sentence for what happened, using the opening of the article below. Then say why it matters, using the impact sentence.",
     "Use only facts, names, numbers and dates that appear in the material below. Do not add anything else.",
-    "Do not state the outlet name or the date; the briefing intro does that. Name a source only when attributing a specific claim.",
+    "Do not state the date or the outlet name; the briefing adds those. Name a source only when attributing a specific claim.",
+    "Do not add sound effects, stage directions or theme jokes to the story text.",
+    "Do not capitalize any word, name or title that does not appear capitalized in the material below.",
     "Write plain spoken prose: no headings, lists or markup.",
     "Reply with the story text only. Do not open with a lead-in such as \"Here is\" or \"Sure\", and add nothing after the story.",
     "",

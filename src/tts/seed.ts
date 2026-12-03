@@ -24,6 +24,7 @@ import {
   TTS_ENGINE_FILTERS,
 } from "../config/index.js";
 import type { Result } from "../types.js";
+import { wrapSeedInput } from "./seed-style.js";
 import {
   buildSeedFfmpegArgs,
   createSpawnRunner,
@@ -71,6 +72,8 @@ export interface SeedAdapterOptions {
   /** ffmpeg -af chain; empty means none. */
   filter?: string;
   tempRoot?: string;
+  /** Maps the script to the Seed `input` text. Defaults to wrapSeedInput (style direction and ending). */
+  style?: (script: string) => string;
 }
 
 /** Creates the real SDK client. The SDK is imported here and nowhere else. */
@@ -157,6 +160,7 @@ export function createSeedAdapter(options: SeedAdapterOptions): TtsAdapter {
   const ffmpeg = options.ffmpegBinary ?? FFMPEG_BINARY;
   const filter = options.filter ?? TTS_ENGINE_FILTERS.seed;
   const tempRoot = options.tempRoot ?? tmpdir();
+  const style = options.style ?? ((script: string): string => wrapSeedInput(script));
   let client: SpeechClient | undefined = options.client;
 
   async function encode(audio: Buffer, signal: AbortSignal): Promise<Result<Buffer, Failure>> {
@@ -193,7 +197,7 @@ export function createSeedAdapter(options: SeedAdapterOptions): TtsAdapter {
       const request: SeedSpeechRequest = {
         speechRequest: {
           model,
-          input: script,
+          input: style(script),
           ...(voice === "" ? {} : { voice }),
           responseFormat: "mp3",
         },

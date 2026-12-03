@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BUILD_BUDGET_SECONDS, BUILD_LOCK_GRACE_SECONDS } from "../config/index.js";
+import { BUILD_BUDGET_SECONDS, BUILD_LOCK_GRACE_SECONDS, FEED_URLS } from "../config/index.js";
 import type { HttpClient } from "../lib/http.js";
 import { createLogger } from "../lib/log.js";
 import { FakeLlm } from "../summarize/llm.js";
@@ -102,7 +102,8 @@ describe("runPipeline lock handling (11.9 to 11.12)", () => {
     const reclaimed = events("lock-reclaimed");
     expect(reclaimed).toHaveLength(1);
     expect(reclaimed[0]).toMatchObject({ oldBuildId: "other-build", ageMs: ageSeconds * 1000 });
-    expect(httpCalls).toBe(1);
+    // One request per configured feed.
+    expect(httpCalls).toBe(FEED_URLS.length);
     expect(episodeFiles().sort()).toEqual(["episode.json", "episode.mp3"]);
     expect(readLock(lockPath)).toEqual({ ok: true, value: null });
   });

@@ -14,7 +14,8 @@ import { runPipeline, type PipelineOutcome } from "./run.js";
 
 const FIXTURE = readFileSync(join(process.cwd(), "content", "fixtures", "synthetic-3-items.xml"), "utf8");
 const NOW = new Date("2026-11-20T18:00:00Z");
-const LATER_THAN_ALL_ITEMS = new Date("2026-12-10T18:00:00Z");
+// Every fixture item is in the future at this time, so selection is empty (items have no age limit).
+const BEFORE_ALL_ITEMS = new Date("2026-01-01T00:00:00Z");
 
 // About 60 words: three stories plus intro and outro land inside [150, 290].
 const STORY =
@@ -94,7 +95,7 @@ describe("cost guards: TTS is called only for a changed, publishable Selected_Se
   it("an empty selection makes zero TTS calls and keeps the previous Episode", async () => {
     seedPreviousEpisode();
     const tts = createCountingTtsAdapter(70);
-    const out = await run({ now: LATER_THAN_ALL_ITEMS, llm: new FakeLlm(STORY), tts });
+    const out = await run({ now: BEFORE_ALL_ITEMS, llm: new FakeLlm(STORY), tts });
     expect(out).toEqual({ status: "no-briefing", reason: "empty-selection" });
     expect(tts.calls).toBe(0);
     expectPreviousUntouched();

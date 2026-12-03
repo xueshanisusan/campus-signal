@@ -41,7 +41,7 @@ describe("select (synthetic fixture)", () => {
     expect(r.selected.map((i) => i.guid)).toEqual([c!.guid, b!.guid, a!.guid]);
   });
 
-  it("widens to 7 days and returns coveredDates when fewer than 3 are within 48h", () => {
+  it("widens to any age and returns coveredDates when fewer than 3 are within 48h", () => {
     const now = new Date("2026-11-20T12:00:00-05:00");
     const r = select(items, now, TZ);
     expect(r.widened).toBe(true);
@@ -53,8 +53,14 @@ describe("select (synthetic fixture)", () => {
     expect(r.coveredDates).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
   });
 
-  it("returns nothing when no item is within 7 days", () => {
+  it("still selects the newest items when every item is weeks old", () => {
     const r = select(items, new Date("2026-12-31T12:00:00-05:00"), TZ);
+    expect(r.widened).toBe(true);
+    expect(r.selected.map((i) => i.pubDate)).toEqual([items[2]!.pubDate, items[1]!.pubDate, items[0]!.pubDate]);
+  });
+
+  it("returns nothing when every item is in the future", () => {
+    const r = select(items, new Date("2026-01-01T12:00:00-05:00"), TZ);
     expect(r.selected).toEqual([]);
     expect(r.widened).toBe(false);
   });

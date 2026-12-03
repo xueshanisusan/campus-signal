@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FFMPEG_BINARY, HTTP_RETRY_COUNT, SEED_TTS_MODEL } from "../config/index.js";
 import { ASSUMED_TTS_AUDIO_FORMAT } from "../config/tts-format.js";
 import { createSeedAdapter, type SeedRequestOptions, type SeedSpeechRequest, type SpeechClient } from "./seed.js";
+import { wrapSeedInput } from "./seed-style.js";
 import type { ProcessRunner, ProcessSpec } from "./tts.js";
 
 const KEY = "sk-or-test-secret-key";
@@ -68,7 +69,7 @@ describe("Seed adapter request and result", () => {
     const { runner } = fakeRunner();
     await createSeedAdapter({ client, env, runner, tempRoot: root, voice: "" }).synthesize("hello", "piper-voice", live);
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toEqual({ speechRequest: { model: SEED_TTS_MODEL, input: "hello", responseFormat: "mp3" } });
+    expect(requests[0]).toEqual({ speechRequest: { model: SEED_TTS_MODEL, input: wrapSeedInput("hello"), responseFormat: "mp3" } });
     expect(requests[0]?.speechRequest).not.toHaveProperty("voice");
     expect(options[0]?.retries).toEqual({ strategy: "none" });
     expect(options[0]?.signal).toBeInstanceOf(AbortSignal);
@@ -78,7 +79,7 @@ describe("Seed adapter request and result", () => {
     const { client, requests } = fakeClient([ok]);
     const { runner } = fakeRunner();
     await createSeedAdapter({ client, env, runner, tempRoot: root, voice: "spk-1", model: "m/x" }).synthesize("t", "en_US-ryan-high", live);
-    expect(requests[0]).toEqual({ speechRequest: { model: "m/x", input: "t", voice: "spk-1", responseFormat: "mp3" } });
+    expect(requests[0]).toEqual({ speechRequest: { model: "m/x", input: wrapSeedInput("t"), voice: "spk-1", responseFormat: "mp3" } });
   });
 
   it("collects a multi-chunk stream into one buffer and encodes it once with the pinned arguments", async () => {

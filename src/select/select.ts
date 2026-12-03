@@ -9,7 +9,6 @@ export type SelectionResult = {
 
 const HOUR_MS = 60 * 60 * 1000;
 const NARROW_WINDOW_MS = 48 * HOUR_MS;
-const WIDE_WINDOW_MS = 7 * 24 * HOUR_MS;
 
 type Dated = { item: FeedItem; time: number };
 
@@ -29,7 +28,12 @@ function campusDate(time: number, timeZone: string): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-/** Pure selection of up to 3 newest items; never reads the system clock. */
+/**
+ * Pure selection of up to 3 newest items; never reads the system clock.
+ * Prefers items from the last 48 hours. When fewer than 3 are that recent, it takes the
+ * newest items of any age (no lower age limit) and reports their dates in coveredDates,
+ * so the intro can say the stories are from earlier days.
+ */
 export function select(items: FeedItem[], now: Date, campusTimezone: string): SelectionResult {
   const nowMs = now.getTime();
   const dated: Dated[] = [];
@@ -51,7 +55,7 @@ export function select(items: FeedItem[], now: Date, campusTimezone: string): Se
     };
   }
 
-  const wide = within(WIDE_WINDOW_MS).slice(0, STORY_COUNT_CAP);
+  const wide = [...dated].sort(newestFirst).slice(0, STORY_COUNT_CAP);
   if (wide.length === 0) {
     return { selected: [], widened: false, coveredDates: [] };
   }

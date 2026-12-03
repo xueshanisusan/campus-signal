@@ -1,8 +1,15 @@
+export { SEED_STYLE_DIRECTION, SEED_STYLE_ENDING } from "./seed-style.js";
+
 /** Campus name used in the spoken intro (text). */
-export const CAMPUS_NAME = "MIT";
+export const CAMPUS_NAME = "City College of New York";
 
 /** RSS feed URLs for the campus (URL strings). */
-export const FEED_URLS = ["https://news.mit.edu/rss/feed"] as const;
+export const FEED_URLS = [
+  "https://www.ccny.cuny.edu/news/feed",
+  "https://colinpowellschool.ccny.cuny.edu/feed/",
+  "https://www.ccnycampus.org/articles?format=rss",
+  "https://ssa.ccny.cuny.edu/feed/",
+] as const;
 
 /** Campus timezone used to decide what "today" is (IANA timezone name). */
 export const CAMPUS_TIMEZONE = "America/New_York";
@@ -50,26 +57,32 @@ export const FFMPEG_BINARY = "ffmpeg";
 /** Directory holding Piper voice models; the model is `<dir>/<voice id>.onnx` (directory path). */
 export const PIPER_VOICE_MODEL_DIR = "models/piper";
 
-/** Greeting spoken at the start of the intro (text). */
-export const GREETING_TEXT = "Good morning";
-
 /** Speaking rate used to estimate audio length (words per minute). */
 export const SPEAKING_RATE_WPM = 150;
 
+/** Short campus name spoken in the intro (text). */
+export const CAMPUS_SHORT_NAME = "City College";
+
 /** Story word target for pass 1, any story count (words). */
-export const STORY_WORDS_PASS_1 = 85;
+export const STORY_WORDS_PASS_1 = 80;
 
 /** Story word target in pass 2 when 2 stories survive (words per story). */
-export const STORY_WORDS_PASS_2_TWO_STORIES = 120;
+export const STORY_WORDS_PASS_2_TWO_STORIES = 110;
 
 /** Story word target in pass 2 when 1 story survives (words). */
-export const STORY_WORDS_PASS_2_ONE_STORY = 165;
+export const STORY_WORDS_PASS_2_ONE_STORY = 150;
 
-/** Fixed intro length (words). */
-export const INTRO_WORDS = 20;
+/** Fixed intro length, base intro line (words). */
+export const INTRO_WORDS = 17;
 
 /** Fixed outro length (words). */
-export const OUTRO_WORDS = 15;
+export const OUTRO_WORDS = 21;
+
+/** Length of the short-briefing sentence (words). */
+export const SHORT_BRIEFING_WORDS = 9;
+
+/** Length of one spoken Dateline, for example "November twenty-sixth." (words per story). */
+export const DATELINE_WORDS = 2;
 
 /** Length_Budget: maximum total script words, keyed by final story count (words). */
 export const LENGTH_BUDGET_WORDS = { 3: 290, 2: 275, 1: 200 } as const;

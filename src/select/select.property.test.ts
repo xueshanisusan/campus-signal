@@ -59,7 +59,6 @@ describe("Selector", () => {
           expect(res.selected.length).toBeLessThanOrEqual(3);
           for (const s of res.selected) {
             expect(t(s)).toBeLessThanOrEqual(nowMs);
-            expect(nowMs - t(s)).toBeLessThanOrEqual(168 * HOUR);
           }
           for (let i = 1; i < res.selected.length; i++) {
             const a = res.selected[i - 1]!;
@@ -71,7 +70,7 @@ describe("Selector", () => {
           const eligible = (w: number) =>
             items.filter((i) => t(i) <= nowMs && nowMs - t(i) <= w * HOUR);
           const narrow = eligible(48);
-          const wide = eligible(168);
+          const wide = eligible(Number.POSITIVE_INFINITY);
 
           if (narrow.length >= 3) {
             expect(res.widened).toBe(false);
@@ -84,6 +83,9 @@ describe("Selector", () => {
           } else if (wide.length > 0) {
             expect(res.widened).toBe(true);
             expect(res.selected).toHaveLength(Math.min(3, wide.length));
+            // No age limit: the selected items are the newest past items of any age.
+            const minSel = Math.min(...res.selected.map(t));
+            expect(wide.filter((i) => t(i) > minSel).length).toBeLessThanOrEqual(3);
             const expected = [...new Set(res.selected.map((s) => localDate(t(s))))].sort();
             expect([...res.coveredDates].sort()).toEqual(expected);
           } else {

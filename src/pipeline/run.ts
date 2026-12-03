@@ -116,10 +116,28 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
 
   // 2. ingest
   let t = nowMs();
-  const feed = await fetchFeed(ctx.feedUrl ?? FEED_URLS[0], ctx.http);
-  if (!feed.ok) return failed(ctx, "ingest", t, feed.error.kind, { message: feed.error.message });
-  for (const s of feed.value.skipped) logger.info("item-skipped", { title: s.title, reason: s.reason });
-  logger.stageOk("ingest", nowMs() - t, { items: feed.value.items.length });
+  // Every configured feed is read; items are merged and de-duplicated by guid. One failed feed
+  // is logged and skipped; the build fails at ingest only when every feed fails.
+  const feedUrls: readonly string[] = ctx.feedUrl !== undefined ? [ctx.feedUrl] : FEED_URLS;
+  const merged = new Map<string, FeedItem>();
+  let lastError: { kind: string; message: string } | undefined;
+  let feedsOk = 0;
+  for (const url of feedUrls) {
+    const one = await fetchFeed(url, ctx.http);
+    if (!one.ok) {
+      lastError = one.error;
+      logger.info("feed-failed", { feedUrl: url, errorCode: one.error.kind, message: one.error.message });
+      continue;
+    }
+    feedsOk++;
+    for (const s of one.value.skipped) logger.info("item-skipped", { title: s.title, reason: s.reason });
+    for (const item of one.value.items) if (!merged.has(item.guid)) merged.set(item.guid, item);
+  }
+  if (feedsOk === 0 && lastError !== undefined) {
+    return failed(ctx, "ingest", t, lastError.kind, { message: lastError.message });
+  }
+  const feed = { value: { items: [...merged.values()] } };
+  logger.stageOk("ingest", nowMs() - t, { items: feed.value.items.length, feeds: feedsOk });
 
   // 4. select (3. normalize runs per selected item below; it is pure and per-article)
   t = nowMs();
@@ -200,7 +218,6 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   const count = survivors.length as 1 | 2 | 3;
   const intro = buildIntro({
     survivorCount: count,
-    now,
     coveredDates: selection.widened ? selection.coveredDates : [],
   });
   const script = assembleScript(

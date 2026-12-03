@@ -1,41 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { INTRO_WORDS, OUTRO_WORDS } from "../config/index.js";
-import { assembleScript, buildIntro, OUTRO_TEXT } from "./assemble.js";
+import { INTRO_WORDS, OUTRO_WORDS, SHORT_BRIEFING_WORDS } from "../config/index.js";
+import { assembleScript, buildDateline, buildIntro, OUTRO_TEXT } from "./assemble.js";
 
-const now = new Date("2026-11-24T15:00:00Z");
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe("buildIntro", () => {
-  it("3 survivors: 20 words, outlet and date once, no short-briefing wording", () => {
-    const intro = buildIntro({ survivorCount: 3, now, campusName: "MIT" });
+  it("3 survivors: base intro only, campus name twice, no short-briefing wording", () => {
+    const intro = buildIntro({ survivorCount: 3 });
     expect(words(intro)).toBe(INTRO_WORDS);
-    expect(intro.match(/MIT/g)).toHaveLength(1);
-    expect(intro.match(/November 24/g)).toHaveLength(1);
-    expect(intro).toContain("Tuesday, November 24");
+    expect(intro.startsWith("Attention, City College students! This is Bunker B-12")).toBe(true);
     expect(intro).not.toContain("short briefing today");
   });
 
-  it("2 survivors: short briefing today, 20 words", () => {
-    const intro = buildIntro({ survivorCount: 2, now, campusName: "MIT" });
-    expect(intro).toContain("short briefing today");
+  it("2 survivors: short briefing today", () => {
+    const intro = buildIntro({ survivorCount: 2 });
     expect(intro).toContain("two stories");
-    expect(words(intro)).toBe(INTRO_WORDS);
+    expect(words(intro)).toBe(INTRO_WORDS + SHORT_BRIEFING_WORDS);
   });
 
-  it("1 survivor: short briefing today, 20 words", () => {
-    const intro = buildIntro({ survivorCount: 1, now, campusName: "MIT" });
-    expect(intro).toContain("short briefing today");
+  it("1 survivor: short briefing today", () => {
+    const intro = buildIntro({ survivorCount: 1 });
     expect(intro).toContain("one story");
-    expect(words(intro)).toBe(INTRO_WORDS);
+    expect(words(intro)).toBe(INTRO_WORDS + SHORT_BRIEFING_WORDS);
   });
 
   it("widened: includes covered dates", () => {
-    const intro = buildIntro({ survivorCount: 3, now, coveredDates: ["2026-11-20", "2026-11-23"] });
+    const intro = buildIntro({ survivorCount: 3, coveredDates: ["2026-11-20", "2026-11-23"] });
     expect(intro).toContain("These stories are from November 20 and November 23.");
   });
 
   it("not widened: no covered-dates sentence", () => {
-    expect(buildIntro({ survivorCount: 3, now, coveredDates: [] })).not.toContain("These stories are from");
+    expect(buildIntro({ survivorCount: 3, coveredDates: [] })).not.toContain("These stories are from");
+  });
+});
+
+describe("buildDateline", () => {
+  it("speaks month and ordinal day in the zone", () => {
+    expect(buildDateline("2026-11-26T15:00:00Z")).toBe("November twenty-sixth.");
+  });
+
+  it("uses the zoned date near midnight", () => {
+    expect(buildDateline("2026-12-01T02:00:00Z")).toBe("November thirtieth.");
   });
 });
 
@@ -45,7 +50,7 @@ describe("assembleScript", () => {
     expect(script).toBe(`INTRO\n\nA\n\nB\n\nC\n\n${OUTRO_TEXT}`);
   });
 
-  it("outro is 15 words", () => {
+  it("outro is OUTRO_WORDS words", () => {
     expect(words(OUTRO_TEXT)).toBe(OUTRO_WORDS);
   });
 });

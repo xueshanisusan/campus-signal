@@ -1,0 +1,135 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add config for the theme and recompute word constants": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339927886
+      },
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339932346
+      },
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339966932
+      }
+    ],
+    "2.1 Create `src/tts/seed-style.ts` with pure `wrapSeedInput`; add the optional `style` option to `createSeedAdapter` (default `wrapSeedInput`) and send `input: style(script)`": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928011
+      },
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339969650
+      }
+    ],
+    "2.2 Write property test for the Seed wrapper": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928107
+      }
+    ],
+    "2.3 Write example tests for Seed and Piper input": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928185
+      }
+    ],
+    "3.1 Update `src/publish/assemble.ts`": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928262
+      },
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339970203
+      }
+    ],
+    "3.2 Write property test for `buildDateline`": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928351
+      }
+    ],
+    "3.3 Update `assemble.test.ts`": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928444
+      }
+    ],
+    "4.1 Update `src/pipeline/run.ts` to pass `${buildDateline(item.pubDate)} ${script}` per story to `assembleScript`; grounding and `episode.json` keep the raw script": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928538
+      }
+    ],
+    "4.2 Write property test for Dateline ordering": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928637
+      }
+    ],
+    "4.3 Update pipeline tests": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928715
+      }
+    ],
+    "5.1 Update `buildPrompt` in `src/summarize/prompt.ts` per the design (dramatic phrasing, source-only facts, no date/outlet/lead-in/stage directions, no unsourced capitalized words)": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928793
+      },
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339970890
+      }
+    ],
+    "5.2 Write prompt example test": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928879
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339928958
+      }
+    ],
+    "7.1 Edit `.kiro/steering/product.md`": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339929049
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "407bc871-09d7-447f-898b-d10fd25b5f11",
+        "chatSessionId": "sess_33aff6f2-9d65-47d2-8e81-ec5a1422e312",
+        "timestamp": 1796339929141
+      }
+    ]
+  }
+}

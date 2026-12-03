@@ -22,14 +22,14 @@ describe("summarize", () => {
     expect(prompt).not.toMatch(/compress|summari[sz]e the (whole|entire)/i);
   });
 
-  it("pass 1 uses target 85 for 1, 2 and 3 items", async () => {
+  it("pass 1 uses the configured target for 1, 2 and 3 items", async () => {
     for (const items of [1, 2, 3]) {
       const llm = new FakeLlm();
       for (let i = 0; i < items; i++) {
         await summarize(SOURCE, STORY_WORDS_PASS_1, llm, new AbortController().signal);
       }
       expect(llm.calls).toHaveLength(items);
-      for (const c of llm.calls) expect(c.prompt).toContain("about 85 words");
+      for (const c of llm.calls) expect(c.prompt).toContain(`about ${STORY_WORDS_PASS_1} words`);
     }
   });
 

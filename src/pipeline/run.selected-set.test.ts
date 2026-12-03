@@ -12,7 +12,8 @@ import { runPipeline } from "./run.js";
 
 const FIXTURE = readFileSync(join(process.cwd(), "content", "fixtures", "synthetic-3-items.xml"), "utf8");
 const NOW = new Date("2026-11-20T18:00:00Z");
-const LATER_THAN_ALL_ITEMS = new Date("2026-12-10T18:00:00Z");
+// Every fixture item is in the future at this time, so selection is empty (items have no age limit).
+const BEFORE_ALL_ITEMS = new Date("2026-01-01T00:00:00Z");
 
 // About 60 words per story: three stories plus the intro land inside [150, 290].
 const STORY =
@@ -117,7 +118,7 @@ describe("runPipeline Selected_Set comparison (Property 18)", () => {
   it("empty selection publishes nothing and logs the outcome", async () => {
     const llm = new FakeLlm(STORY);
     const tts = countingTts(70);
-    const out = await run({ now: LATER_THAN_ALL_ITEMS, llm, tts });
+    const out = await run({ now: BEFORE_ALL_ITEMS, llm, tts });
 
     expect(out).toEqual({ status: "no-briefing", reason: "empty-selection" });
     expect(llm.calls).toHaveLength(0);
