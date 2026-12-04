@@ -4,10 +4,11 @@ import type { EpisodeJson } from "../publish/episode-json.js";
 import { renderPage } from "./render.js";
 
 const TEXT = {
-  outletName: WEB_CONFIG.outletName,
+  brand: WEB_CONFIG.brand,
   pageTitle: WEB_CONFIG.pageTitle,
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
+  extraSections: WEB_CONFIG.extraSections,
 };
 
 const EPISODE: EpisodeJson = {
@@ -28,13 +29,13 @@ describe("renderPage published", () => {
       ...EPISODE,
       stories: [{ guid: "x", title: "T", script: "<script>alert(1)</script>" }],
     });
-    expect(html).not.toContain("<script");
+    expect(html.replace('<script defer src="/player.js">', "")).not.toContain("<script");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 
   it("puts the audio element before the transcript, both inside <main> (2.1, 2.3)", () => {
     const html = published();
-    const mainStart = html.indexOf("<main>");
+    const mainStart = html.indexOf("<main");
     const mainEnd = html.indexOf("</main>");
     const audio = html.indexOf("<audio");
     const transcript = html.indexOf("<h2>");
@@ -65,8 +66,53 @@ describe("renderPage published", () => {
     const html = published();
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toContain("<style");
-    expect(html).not.toContain("<script");
+    expect(html).not.toMatch(/<script(?![^>]*\ssrc="\/player\.js")/);
     expect(html).not.toContain("tabindex");
+  });
+});
+
+const PHONE_LIKE = /\d{3}[-. ]\d{3,4}[-. ]\d{4}/;
+
+describe("renderPage forbidden content and accessibility (2.8, 2.9, 13.2, 13.3, 13.6, 6.4, 6.13)", () => {
+  it("has no .wav, data-src, <form, http:// or https://", () => {
+    for (const html of [published(), renderPage({ kind: "empty" }, TEXT)]) {
+      expect(html).not.toContain(".wav");
+      expect(html).not.toContain("data-src");
+      expect(html).not.toContain("<form");
+      expect(html).not.toContain("http://");
+      expect(html).not.toContain("https://");
+    }
+  });
+
+  it("hides the Ticker from assistive technology", () => {
+    expect(published()).toMatch(/<div class="ticker"[^>]*aria-hidden="true"/);
+  });
+
+  it("hides the Decorative_Layer (scene and dashboard) from assistive technology", () => {
+    const html = published();
+    expect(html).toMatch(/<div class="scene"[^>]*aria-hidden="true"/);
+    expect(html).toMatch(/<div class="dash"[^>]*aria-hidden="true"/);
+  });
+
+  it("contains no phone number in the published or empty page", () => {
+    for (const html of [published(), renderPage({ kind: "empty" }, TEXT)]) {
+      expect(html.toLowerCase()).not.toContain("tel:");
+      // Decorative SVG path data is dense with numbers; check everything else.
+      expect(html.replace(/<svg[\s\S]*?<\/svg>/g, "")).not.toMatch(PHONE_LIKE);
+    }
+  });
+
+  it("keeps the Transcript out of <details>, with every story <h2> inside <main>", () => {
+    const html = published();
+    expect(html).not.toContain("<details");
+    const mainStart = html.indexOf("<main");
+    const mainEnd = html.indexOf("</main>");
+    const h2s = [...html.matchAll(/<h2[ >]/g)].map((m) => m.index ?? -1);
+    expect(h2s.length).toBe(EPISODE.stories.length);
+    for (const i of h2s) {
+      expect(i).toBeGreaterThan(mainStart);
+      expect(i).toBeLessThan(mainEnd);
+    }
   });
 });
 
@@ -77,5 +123,24 @@ describe("renderPage empty", () => {
     expect(html).not.toContain("<audio");
     expect(html).not.toMatch(/https?:\/\//);
     expect(html).not.toContain("<script");
+  });
+});
+
+describe("renderPage brand heading", () => {
+  const strip = (s: string): string => s.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, "").replace(/<[^>]+>/g, "");
+  it("builds the neon h1 from brand.title; accessible name reads once; campus name in the pill", () => {
+    for (const html of [published(), renderPage({ kind: "empty" }, TEXT)]) {
+      const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
+      expect(h1).toContain('<span class="the">The Campus</span>');
+      expect(h1).toContain('<span class="lit">Sign</span><span class="al"><span class="al-dark">al</span><span class="al-lit lit" aria-hidden="true">al</span>');
+      expect(strip(h1)).toBe("The Campus Signal");
+      expect(html).toContain(`<title>The Campus Signal</title>`);
+      expect(html).toContain(`<span class="pill">${WEB_CONFIG.brand.outletName}</span>`);
+      expect(html).toContain("CAMPUS SIGNAL</text>");
+    }
+  });
+  it("falls back to a plain escaped title when the last word is short", () => {
+    const html = renderPage({ kind: "empty" }, { ...TEXT, brand: { ...TEXT.brand, title: "A <b>" } });
+    expect(html).toContain('<h1 class="title"><span class="sign lit">A &lt;b&gt;</span></h1>');
   });
 });

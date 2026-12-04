@@ -4,6 +4,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { WebConfig } from '../config/index.js';
 import type { Logger } from '../lib/log.js';
+import { asset } from './routes/assets.js';
 import { episodeJson } from './routes/episode-json.js';
 import { episodeMp3 } from './routes/episode-mp3.js';
 import { healthz } from './routes/healthz.js';
@@ -28,6 +29,8 @@ const ROUTES: ReadonlyMap<string, RouteFn> = new Map<string, RouteFn>([
   ['/episode.json', episodeJson],
   ['/episode.mp3', episodeMp3],
   ['/healthz', healthz],
+  ['/signal.css', asset('/signal.css')],
+  ['/player.js', asset('/player.js')],
 ]);
 
 function pathnameOf(url: string | undefined): string | null {

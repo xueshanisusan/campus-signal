@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 export { SEED_STYLE_DIRECTION, SEED_STYLE_ENDING } from "./seed-style.js";
 export { INTRO_HEAD_VARIANTS, OUTRO_VARIANTS } from "./announcer-variants.js";
 
@@ -124,10 +126,47 @@ export const PIPER_VOICES_BASE_URL = "https://huggingface.co/rhasspy/piper-voice
 /** Default directory for episode files and the build lock (directory path). Overridden by BRIEFING_DATA_DIR; shared by the build script and the web server. */
 export const BRIEFING_DEFAULT_DATA_DIR = "./data";
 
+/**
+ * Short descriptive line under the page title (text).
+ * PLACEHOLDER: awaiting product-owner wording. May refer to the Bunker B-12 tone; must not name an outlet.
+ */
+export const BRAND_TAGLINE = "Bulletins from the bunker, in about two minutes.";
+
+/** Frequency label shown on the dial (text, e.g. "101.5 FM"). Empty means the element and its container are omitted. */
+export const BRAND_FREQUENCY_LABEL = "";
+
+/** Station brand name shown as the page heading and browser tab title (display text; a station brand, not a campus or news outlet name). */
+export const BRAND_TITLE = "The Campus Signal";
+/** Brand text shown on the page. */
+export type Brand = {
+  /** Station brand title shown as the page heading (display text). */
+  title: string;
+  /** Campus name shown in the pill above the heading (text). */
+  outletName: string;
+  /** Short descriptive line under the title (text). */
+  tagline: string;
+  /** Frequency label (text). Empty string omits the element and its container. */
+  frequencyLabel: string;
+};
+
+/** Config-sourced text block for an optional page section. Plain text only; never a form. */
+export type ExtraSection = {
+  /** Heading text (text). */
+  heading: string;
+  /** Body paragraphs (text). */
+  paragraphs: readonly string[];
+};
+
 /** Web player settings (Requirement 9.1). */
 export type WebConfig = {
-  /** Outlet name shown on the page (text). */
-  outletName: string;
+  /** Brand text (text). */
+  brand: Brand;
+  /** Optional config-sourced sections; empty by default, so none is rendered. */
+  extraSections: readonly ExtraSection[];
+  /** Directory holding signal.css and player.js (directory path). */
+  assetDir: string;
+  /** Cache-Control max-age for the stylesheet and player script (seconds). */
+  assetCacheMaxAgeSeconds: number;
   /** Page title (text). */
   pageTitle: string;
   /** Message shown when no briefing is published (text). */
@@ -143,8 +182,11 @@ export type WebConfig = {
 };
 
 export const WEB_CONFIG: WebConfig = {
-  outletName: CAMPUS_NAME,
-  pageTitle: `${CAMPUS_NAME} Briefing`,
+  brand: { title: BRAND_TITLE, outletName: CAMPUS_NAME, tagline: BRAND_TAGLINE, frequencyLabel: BRAND_FREQUENCY_LABEL },
+  extraSections: [],
+  assetDir: fileURLToPath(new URL("../web/assets", import.meta.url)),
+  assetCacheMaxAgeSeconds: 3600, // seconds
+  pageTitle: BRAND_TITLE,
   emptyStateMessage: "No briefing has been published yet. Check back soon.",
   audioLabel: `Play today's ${CAMPUS_NAME} briefing`,
   jsonCacheMaxAgeSeconds: 60, // seconds: short, since a new build can publish any time

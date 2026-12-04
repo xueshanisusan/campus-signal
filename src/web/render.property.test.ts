@@ -7,10 +7,11 @@ import type { EpisodeJson } from "../publish/episode-json.js";
 import { escapeHtml, renderPage, type PageText } from "./render.js";
 
 const PAGE_TEXT: PageText = {
-  outletName: WEB_CONFIG.outletName,
+  brand: WEB_CONFIG.brand,
   pageTitle: WEB_CONFIG.pageTitle,
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
+  extraSections: WEB_CONFIG.extraSections,
 };
 
 // Strings biased toward markup characters and literal script tags.
@@ -42,7 +43,8 @@ describe("Page_Renderer escaping", () => {
       fc.property(episodeArb, (episode) => {
         const html = renderPage({ kind: "published", episode }, PAGE_TEXT);
 
-        expect(html.toLowerCase()).not.toContain("<script");
+        // The only script element is the fixed external Player_Script reference.
+        expect(html.toLowerCase().replace('<script defer src="/player.js">', "")).not.toContain("<script");
         expect(html).toContain(escapeHtml(episode.generatedFor));
         for (const story of episode.stories) {
           expect(html).toContain(escapeHtml(story.title));
@@ -100,6 +102,13 @@ describe("Page_Renderer structure", () => {
         const empty = renderPage({ kind: "empty" }, PAGE_TEXT);
         expect(countOf(empty, "<h1")).toBe(1);
         expect(countOf(empty, "<audio")).toBe(0);
+
+        // Transcript is never wrapped in <details> and has no form or tel: link.
+        for (const html of [published, empty]) {
+          expect(html).not.toContain("<details");
+          expect(html).not.toContain("<form");
+          expect(html.toLowerCase()).not.toContain("tel:");
+        }
       }),
       { numRuns: PROPERTY_TEST_RUNS },
     );

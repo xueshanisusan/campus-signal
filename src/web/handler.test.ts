@@ -197,7 +197,7 @@ describe("request handler with a throwing route", () => {
     // A config whose outletName getter throws makes the root route throw; healthz does not read config.
     const throwingConfig: WebConfig = {
       ...WEB_CONFIG,
-      get outletName(): string {
+      get brand(): WebConfig["brand"] {
         throw new Error("boom");
       },
     };

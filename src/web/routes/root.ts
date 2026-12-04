@@ -19,10 +19,11 @@ export function root(ctx: RouteContext): RouteResult {
   }
 
   const text: PageText = {
-    outletName: ctx.config.outletName,
-    pageTitle: ctx.config.pageTitle,
+    brand: ctx.config.brand,
+    pageTitle: ctx.config.brand.title,
     emptyStateMessage: ctx.config.emptyStateMessage,
     audioLabel: ctx.config.audioLabel,
+    extraSections: ctx.config.extraSections,
   };
   const html = renderPage(input, text);
   const result: RouteResult = {
