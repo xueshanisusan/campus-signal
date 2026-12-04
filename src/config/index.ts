@@ -1,4 +1,5 @@
 export { SEED_STYLE_DIRECTION, SEED_STYLE_ENDING } from "./seed-style.js";
+export { INTRO_HEAD_VARIANTS, OUTRO_VARIANTS } from "./announcer-variants.js";
 
 /** Campus name used in the spoken intro (text). */
 export const CAMPUS_NAME = "City College of New York";

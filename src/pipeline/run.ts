@@ -23,7 +23,7 @@ import { summarize } from "../summarize/summarize.js";
 import type { LlmAdapter } from "../summarize/llm.js";
 import type { TtsAdapter } from "../tts/tts.js";
 import type { FeedItem } from "../types.js";
-import { assembleScript, buildDateline, buildIntro } from "../publish/assemble.js";
+import { assembleScript, buildDateline, buildIntro, buildOutro, buildStyleReference } from "../publish/assemble.js";
 import { measureMp3DurationSeconds } from "../publish/duration.js";
 import { type EpisodeJson, parseEpisode } from "../publish/episode-json.js";
 import { generatedFor } from "../publish/generated-for.js";
@@ -113,6 +113,9 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   const { logger, signal } = ctx;
   const now = ctx.clock();
   const nowMs = (): number => ctx.clock().getTime();
+  // Computed once: the tone reference, intro, outro and episode.json all use this build date.
+  const buildDate = generatedFor(now, CAMPUS_TIMEZONE);
+  const styleReference = buildStyleReference(buildDate);
 
   // 2. ingest
   let t = nowMs();
@@ -179,7 +182,7 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
     const out: Survivor[] = [];
     for (const c of inputs) {
       const started = nowMs();
-      const res = await summarize(c.sourceText, target, ctx.llm, signal);
+      const res = await summarize(c.sourceText, target, ctx.llm, signal, styleReference);
       if (!res.ok) {
         if (signal.aborted) return deadlineFail(ctx);
         logger.info("story-dropped", { guid: c.item.guid, reason: "summarize-failed", message: res.error.message });
@@ -218,11 +221,13 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   const count = survivors.length as 1 | 2 | 3;
   const intro = buildIntro({
     survivorCount: count,
+    generatedFor: buildDate,
     coveredDates: selection.widened ? selection.coveredDates : [],
   });
   const script = assembleScript(
     intro,
     survivors.map((s) => `${buildDateline(s.item.pubDate)} ${s.script}`),
+    buildOutro(buildDate),
   );
   const words = wordCount(script);
   if (!isAcceptableLength(words, count)) {
@@ -252,7 +257,7 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   // 15. publish
   t = nowMs();
   const episode: EpisodeJson = {
-    generatedFor: generatedFor(now, CAMPUS_TIMEZONE),
+    generatedFor: buildDate,
     selectedItemIds: selectedIds,
     stories: survivors.map((s) => ({ guid: s.item.guid, title: s.item.title, script: s.script })),
   };

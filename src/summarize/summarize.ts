@@ -1,4 +1,4 @@
-import type { Result } from "../types.js";
+import type { Result, StyleReference } from "../types.js";
 import type { LlmAdapter } from "./llm.js";
 import { buildPrompt } from "./prompt.js";
 
@@ -13,9 +13,10 @@ export async function summarize(
   targetWords: number,
   llm: LlmAdapter,
   signal: AbortSignal,
+  styleReference?: StyleReference,
 ): Promise<Result<string, SummarizeError>> {
   if (signal.aborted) return { ok: false, error: { kind: "aborted", message: "aborted before LLM call" } };
-  const res = await llm.complete({ prompt: buildPrompt(sourceText, targetWords), signal });
+  const res = await llm.complete({ prompt: buildPrompt(sourceText, targetWords, styleReference), signal });
   if (!res.ok) {
     return { ok: false, error: { kind: res.error.kind === "aborted" ? "aborted" : "llm-failed", message: res.error.message } };
   }

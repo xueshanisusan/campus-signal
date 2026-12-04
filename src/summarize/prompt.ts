@@ -1,3 +1,5 @@
+import type { StyleReference } from "../types.js";
+
 /** All prompt text for the summarizer lives in this file. */
 
 /** Number of opening sentences included verbatim in the prompt (count). */
@@ -28,9 +30,22 @@ export function impactSentence(sourceText: string): string {
 }
 
 /** Builds the single prompt for one item and one pass. */
-export function buildPrompt(sourceText: string, targetWords: number): string {
+export function buildPrompt(
+  sourceText: string,
+  targetWords: number,
+  styleReference?: StyleReference,
+): string {
   const opening = openingParagraphs(sourceText);
   const impact = impactSentence(sourceText);
+  const toneBlock: string[] = styleReference
+    ? [
+        "TONE REFERENCE (tone only; do not use its words or content):",
+        `Intro: ${styleReference.intro}`,
+        `Outro: ${styleReference.outro}`,
+        "The reference shows the announcer's tone only. Take every fact from the article material below and nowhere else. Do not repeat or paraphrase the reference lines. Do not name the show. Do not mention sirens, a bunker or war as if they were news.",
+        "",
+      ]
+    : [];
   return [
     `Write a spoken news story of about ${targetWords} words for a dramatic radio-announcer campus briefing.`,
     "Write short, dramatic radio-announcer sentences.",
@@ -42,6 +57,7 @@ export function buildPrompt(sourceText: string, targetWords: number): string {
     "Write plain spoken prose: no headings, lists or markup.",
     "Reply with the story text only. Do not open with a lead-in such as \"Here is\" or \"Sure\", and add nothing after the story.",
     "",
+    ...toneBlock,
     "OPENING OF THE ARTICLE:",
     opening,
     "",

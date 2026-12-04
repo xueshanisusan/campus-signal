@@ -3,13 +3,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  CAMPUS_SHORT_NAME,
   CAMPUS_TIMEZONE,
+  INTRO_HEAD_VARIANTS,
+  OUTRO_VARIANTS,
   STORY_WORDS_PASS_1,
   STORY_WORDS_PASS_2_ONE_STORY,
   STORY_WORDS_PASS_2_TWO_STORIES,
 } from "../config/index.js";
 import type { HttpClient } from "../lib/http.js";
 import { createLogger } from "../lib/log.js";
+import { selectVariantIndex } from "../publish/assemble.js";
 import { generatedFor } from "../publish/generated-for.js";
 import { parseEpisode } from "../publish/episode-json.js";
 import { FakeLlm, type LlmRequest } from "../summarize/llm.js";
@@ -250,4 +254,31 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
     expect(episode().stories[0]!.guid).toBe(GUID_BIRDS);
     expect(spoken).toContain(`November twentieth. ${stored}`);
     expect(stored).not.toMatch(/November|twentieth/);
-  });});
+  });
+
+  it("shows the LLM the intro and outro variants for the build date and speaks the same ones", async () => {
+    const date = generatedFor(NOW, CAMPUS_TIMEZONE);
+    const introIdx = selectVariantIndex(date, INTRO_HEAD_VARIANTS.length);
+    const outroIdx = selectVariantIndex(date, OUTRO_VARIANTS.length);
+    // 2026-11-20 must not pick the first variants, or the check could pass by default.
+    expect(introIdx).not.toBe(0);
+    expect(outroIdx).not.toBe(0);
+    const introHead = INTRO_HEAD_VARIANTS[introIdx]!.replaceAll("{campus}", CAMPUS_SHORT_NAME);
+    const outro = OUTRO_VARIANTS[outroIdx]!;
+
+    const llm = makeLlm();
+    const tts = spyTts();
+    const outcome = await run(llm, tts);
+
+    expect(outcome.status).toBe("published");
+    expect(llm.calls).toHaveLength(3);
+    for (const c of llm.calls) {
+      expect(c.prompt).toContain(introHead);
+      expect(c.prompt).toContain(outro);
+      expect(c.prompt).not.toContain(OUTRO_VARIANTS[0]!);
+    }
+    const spoken = tts.scripts[0]!;
+    expect(spoken.startsWith(introHead)).toBe(true);
+    expect(spoken.endsWith(outro)).toBe(true);
+  });
+});
