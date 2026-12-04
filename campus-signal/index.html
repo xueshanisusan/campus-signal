@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050706">
+<title>The Campus Signal · Campus Public Radio 101.5 FM</title>
+<meta name="description" content="A weekly campus-news podcast, broadcast from Bunker B-12 beneath the Student Union.">
+<style>
+  /* ================= tokens ================= */
+  :root{
+    --night:#040605;
+    --cab:#0a0d0c;
+    --cab-2:#121615;
+    --panel:#161b19;
+    --chrome-hi:#e9eeec;
+    --chrome:#a9b1ae;
+    --chrome-lo:#4a514e;
+    --glow:#46ff8c;
+    --glow-soft:#9dffc0;
+    --glow-dim:rgba(70,255,140,.16);
+    --glass:#03130a;
+    --red:#b3141b;
+    --red-dk:#5e0a0d;
+    --neon:#ff4a2a;
+    --neon-core:#ffe3d6;
+    --ember:#ff7a2e;
+    --cream:#f1ecdf;
+    --muted:#a7b3ad;
+    --pad:32px;
+    --sec:100px;
+    --cond:"Arial Narrow","Avenir Next Condensed","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+    --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
+    --chrome-grad:linear-gradient(180deg,#f4f7f6 0%,#b9c1be 38%,#5b625f 52%,#c9d0cd 70%,#7d8582 100%);
+  }
+  *,*::before,*::after{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%; scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--night); color:var(--cream);
+    font-family:var(--serif); line-height:1.5;
+    padding-bottom:128px; overflow-x:hidden;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1200px; margin:0 auto; padding:0 var(--pad);}
+  .sr-only{position:absolute!important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+  :focus-visible{outline:3px solid var(--glow); outline-offset:3px;}
+
+  /* ================= top bar ================= */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(5,7,6,.9);
+    border-bottom:1px solid #8d9592;
+    box-shadow:0 1px 0 rgba(0,0,0,.8);
+    font-family:var(--cond); font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+  }
+  .topbar .wrap{display:flex; align-items:center; gap:22px; min-height:52px;}
+  .onair{display:inline-flex; align-items:center; gap:8px; color:#ff6a55; font-weight:700;}
+  .onair i{
+    width:10px; height:10px; border-radius:50%; background:#ff3b2a;
+    box-shadow:0 0 6px 2px rgba(255,59,42,.7);
+  }
+  .is-playing .onair i{animation:pulse 1.4s steps(2,end) infinite;}
+  @keyframes pulse{50%{opacity:.35}}
+  .brand{color:var(--cream);}
+  .nav{display:flex; gap:4px; margin-left:auto;}
+  .nav a{
+    display:inline-flex; align-items:center; min-height:44px; padding:0 12px;
+    text-decoration:none; color:var(--muted); border-radius:4px;
+  }
+  .nav a:hover{color:var(--glow-soft);}
+  .freq{color:var(--glow-soft);}
+
+  /* ================= hero: the driver's seat ================= */
+  .hero{position:relative; background:var(--night); overflow:hidden;}
+  .hero-inner{max-width:1440px; margin:0 auto; position:relative;}
+
+  /* windshield */
+  .windshield{
+    position:relative; overflow:hidden;
+    margin:18px 18px 0;
+    min-height:clamp(420px,44vw,620px);
+    border-radius:48% 48% 0 0 / 70px 70px 0 0;
+    background:
+      radial-gradient(70% 60% at 50% 100%,#13201c 0%,transparent 70%),
+      linear-gradient(180deg,#010202 0%,#06100d 55%,#0b1714 100%);
+    box-shadow:inset 0 0 0 3px #1d2321, inset 0 0 0 5px #6f7774, inset 0 30px 60px rgba(0,0,0,.85);
+    padding:54px 24px clamp(220px,20vw,300px);
+    text-align:center;
+  }
+  .scene{position:absolute; inset:0; pointer-events:none;}
+  .scene svg{position:absolute; left:0; bottom:0; width:100%; height:auto; aspect-ratio:3/1;} /* matches the 1200×400 viewBox: no stretching */
+  .fog{
+    position:absolute; left:-50%; width:200%; height:45%;
+    background:
+      radial-gradient(30% 50% at 20% 50%,rgba(160,190,180,.16),transparent 70%),
+      radial-gradient(25% 45% at 55% 60%,rgba(160,190,180,.12),transparent 70%),
+      radial-gradient(30% 50% at 85% 40%,rgba(160,190,180,.14),transparent 70%);
+    animation:drift 70s linear infinite alternate;
+    will-change:transform;
+  }
+  .fog.f1{top:42%;}
+  .fog.f2{top:58%; opacity:.8; animation-duration:46s; animation-direction:alternate-reverse;}
+  .fog.f3{top:20%; opacity:.45; animation-duration:95s;}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(25%)}}
+
+  .ws-content{position:relative; z-index:2;}
+  .pill{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:7px 16px; border-radius:999px;
+    border:1px solid #a9b1ae; color:#d9dfdc;
+    background:rgba(0,0,0,.45);
+    font-family:var(--cond); font-size:12px; letter-spacing:.18em; text-transform:uppercase;
+  }
+  .pill::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--glow); box-shadow:0 0 6px var(--glow);}
+  h1.title{margin:22px 0 0; font-weight:400;}
+  .title .the{
+    display:block; font-family:var(--cond); font-size:clamp(14px,1.6vw,20px);
+    letter-spacing:.62em; padding-left:.62em; text-transform:uppercase; color:#c7cfcc;
+  }
+  .sign{
+    display:inline-block; margin-top:6px;
+    font-family:var(--cond); font-weight:400;
+    font-size:clamp(84px,15vw,200px); line-height:1; letter-spacing:.04em;
+    text-transform:uppercase;
+  }
+  .lit{
+    color:var(--neon-core);
+    text-shadow:
+      0 0 2px #fff,
+      0 0 8px var(--neon),
+      0 0 18px var(--neon),
+      0 0 38px rgba(255,74,42,.75),
+      0 0 80px rgba(255,74,42,.45);
+  }
+  .al{position:relative; display:inline-block;}
+  .al-dark{color:#3b1712; text-shadow:0 0 6px rgba(255,74,42,.12);}
+  .al-lit{position:absolute; left:0; top:0; opacity:1; animation:sputter 2s ease-in-out infinite;}
+  /* A + L stay lit, then dip briefly once every 2 seconds */
+  @keyframes sputter{
+    0%,78% {opacity:1}
+    86%    {opacity:.15}
+    94%,100%{opacity:1}
+  }
+
+  /* dashboard */
+  .dash{
+    position:relative; z-index:3;
+    margin-top:-70px;
+    padding:28px 0 40px;
+    background:
+      radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.6px) 0 0/7px 7px,
+      radial-gradient(60% 50% at 50% 30%,rgba(70,255,140,.10),transparent 70%),
+      linear-gradient(180deg,#1b201e 0%,#101413 40%,#070908 100%);
+    border-radius:50% 50% 0 0 / 120px 120px 0 0;
+    box-shadow:
+      inset 0 3px 0 #c9d0cd,
+      inset 0 5px 0 #3b413f,
+      inset 0 40px 60px rgba(0,0,0,.5),
+      0 -30px 60px rgba(0,0,0,.7);
+  }
+  .dash::after{ /* dim red glow from the upholstery below */
+    content:""; position:absolute; left:0; right:0; bottom:0; height:80px; pointer-events:none;
+    background:linear-gradient(0deg,rgba(150,10,16,.35),transparent);
+  }
+  .dash > .wrap{position:relative; z-index:1;}
+  .cluster{display:block; width:100%; max-width:1080px; height:auto; margin:0 auto;}
+  .cluster .num-glow{fill:none; stroke:rgba(70,255,140,.30); stroke-width:13; stroke-linecap:round; stroke-linejoin:round;}
+  .cluster .num{fill:none; stroke:#cfffdc; stroke-width:5; stroke-linecap:round; stroke-linejoin:round;}
+  .cluster .chan{fill:#1f4a30; transition:fill .4s ease;}
+  .cluster .chan.on{fill:#ff5a24;}
+  .cluster .lab{font-family:var(--cond); fill:#b6ffcc; text-anchor:middle; letter-spacing:3px;}
+  .cluster .lamp-flicker{animation:lamp 11s steps(1,end) infinite;}
+  @keyframes lamp{0%,70%{opacity:1} 71%{opacity:.25} 72%{opacity:1} 73.5%{opacity:.4} 74%{opacity:1}}
+
+  /* tuning dial */
+  .tuner{display:flex; flex-direction:column; align-items:center; gap:4px; margin:4px auto 0;}
+  .tuner-ring{position:relative; width:136px; height:136px; display:grid; place-items:center;}
+  .tuner-ring i{
+    position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px;
+    border-radius:50%; background:#1f4a30; transition:background .3s ease, box-shadow .3s ease;
+  }
+  .tuner-ring i.on{background:var(--glow); box-shadow:0 0 8px var(--glow);}
+  .knob{
+    width:92px; height:92px; border-radius:50%; position:relative; padding:0;
+    border:0; cursor:pointer;
+    background:
+      radial-gradient(circle at 35% 30%,#fbfdfc 0 8%,transparent 30%),
+      repeating-conic-gradient(#d5dbd9 0 6deg,#7c8481 6deg 12deg);
+    box-shadow:0 8px 16px rgba(0,0,0,.75), inset 0 0 0 3px #3a403e, 0 0 0 6px #0b0e0d, 0 0 0 7px #4a514e;
+  }
+  .knob::after{
+    content:""; position:absolute; inset:18px; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#eef2f0,#8a928f 70%);
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.45);
+  }
+  .knob .pointer{position:absolute; inset:0; z-index:1;}
+  .knob .pointer::before{
+    content:""; position:absolute; left:50%; top:7px; width:5px; height:22px; margin-left:-2.5px;
+    background:var(--red); border-radius:3px; box-shadow:0 0 6px rgba(255,59,31,.6);
+  }
+  .tuner-label{font-family:var(--cond); font-size:14px; letter-spacing:.4em; padding-left:.4em; text-transform:uppercase; color:var(--muted);}
+
+  /* copy under the dial */
+  .dash-copy{
+    max-width:900px; margin:22px auto 0;
+    display:grid; grid-template-columns:1.2fr 1fr; gap:32px; align-items:center;
+  }
+  .subline{font-family:var(--serif); font-style:italic; font-size:clamp(22px,2.4vw,30px); line-height:1.2; margin:0; color:var(--cream);}
+  .tagline{margin:10px 0 0; font-family:var(--cond); font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--glow-soft);}
+  .cta{display:flex; flex-direction:column; align-items:flex-start; gap:14px;}
+  .btn{
+    -webkit-appearance:none; appearance:none;
+    display:inline-flex; align-items:center; justify-content:center; gap:12px;
+    min-height:52px; padding:0 26px; border-radius:999px; cursor:pointer;
+    font-family:var(--cond); font-size:17px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    color:#fff; background:linear-gradient(180deg,#d0232b,#8a0d12);
+    border:2px solid #c9d0cd;
+    box-shadow:0 0 0 2px #2b0306, 0 8px 20px rgba(179,20,27,.35);
+    transition:transform .1s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(1px);}
+  .btn svg{width:16px; height:16px; fill:currentColor;}
+  .tags{display:flex; flex-wrap:wrap; gap:8px;}
+  .tags span{
+    font-family:var(--cond); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    padding:6px 12px; border-radius:999px; border:1px solid #4a514e; color:var(--muted);
+  }
+
+  /* ================= ticker ================= */
+  .ticker{
+    position:relative; overflow:hidden; padding:14px 0;
+    background:linear-gradient(180deg,#9c1218,#6d0a0e);
+    border-top:3px solid #c9d0cd; border-bottom:3px solid #c9d0cd;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.4);
+  }
+  .ticker-track{display:flex; width:max-content; animation:marquee 60s linear infinite; will-change:transform;}
+  .ticker-set{display:flex;}
+  .ticker-set span{
+    white-space:nowrap; padding:0 26px;
+    font-family:var(--cond); font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:#fff3ee;
+    display:inline-flex; align-items:center; gap:26px;
+  }
+  .ticker-set span::after{content:""; width:7px; height:7px; border-radius:50%; background:var(--glow); box-shadow:0 0 6px var(--glow);}
+  @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ================= sections ================= */
+  main{
+    background:
+      radial-gradient(circle,rgba(255,255,255,.035) 1px,transparent 1.6px) 0 0/7px 7px,
+      linear-gradient(180deg,#0b0e0d,#070908);
+  }
+  section{padding:var(--sec) 0; border-bottom:1px solid #1f2523;}
+  .sec-head{display:flex; align-items:center; gap:16px; margin:0 0 8px;}
+  .sec-head .no{
+    font-family:var(--cond); font-size:14px; color:var(--glow); letter-spacing:.1em;
+    text-shadow:0 0 8px rgba(70,255,140,.6);
+  }
+  .sec-head h2{
+    margin:0; font-family:var(--cond); font-weight:700; font-size:clamp(30px,4vw,46px);
+    letter-spacing:.08em; text-transform:uppercase; color:var(--cream);
+  }
+  .sec-head .rule{flex:1; height:2px; background:linear-gradient(90deg,#a9b1ae,transparent);}
+  .note{margin:0 0 44px; font-family:var(--cond); font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);}
+
+  .panel{
+    background:linear-gradient(180deg,#151a18,#0d100f);
+    border:1px solid #535a57; border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.5);
+  }
+  .bezel{
+    flex:0 0 auto; width:60px; height:60px; border-radius:50%;
+    display:grid; place-items:center;
+    background:radial-gradient(circle,#061b0f 0 58%,transparent 60%), var(--chrome-grad);
+    box-shadow:0 0 0 1px #000, 0 4px 10px rgba(0,0,0,.6);
+    font-family:var(--cond); font-size:22px; font-weight:700; color:#c9ffd9;
+    text-shadow:0 0 8px rgba(70,255,140,.8);
+  }
+
+  /* episodes */
+  .log-grid{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:36px; align-items:start;}
+  .eps{display:grid; gap:14px;}
+  .ep{
+    -webkit-appearance:none; appearance:none; font:inherit; color:inherit; text-align:left;
+    display:flex; align-items:center; gap:18px; width:100%; min-height:88px;
+    padding:14px 18px; cursor:pointer;
+    background:linear-gradient(180deg,#151a18,#0d100f);
+    border:1px solid #535a57; border-radius:14px;
+    transition:border-color .2s ease, box-shadow .2s ease, transform .1s ease;
+  }
+  .ep:hover{border-color:#8d9592;}
+  .ep:active{transform:scale(.995);}
+  .ep[aria-current="true"]{
+    border-color:var(--glow);
+    box-shadow:0 0 0 1px var(--glow), 0 0 22px rgba(70,255,140,.28), inset 0 0 22px rgba(70,255,140,.08);
+  }
+  .ep-body{flex:1; min-width:0;}
+  .ep-title{display:block; font-family:var(--cond); font-weight:700; font-size:19px; line-height:1.2; letter-spacing:.02em; color:var(--cream);}
+  .ep-meta{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-family:var(--cond); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
+  .ep-meta .dot{width:4px; height:4px; border-radius:50%; background:#6f7774;}
+  .new{padding:2px 8px; border-radius:4px; background:var(--red); color:#fff; font-weight:700;}
+  .ep-icon{
+    flex:0 0 auto; width:46px; height:46px; border-radius:50%; display:grid; place-items:center;
+    background:var(--chrome-grad); box-shadow:0 0 0 1px #000;
+  }
+  .ep-icon svg{width:16px; height:16px; fill:#151918; margin-left:2px;}
+  .ep[aria-current="true"] .ep-icon{background:radial-gradient(circle at 40% 35%,#6dffa3,#1e9e52);}
+  .ep.playing .ep-icon svg{margin-left:0;}
+
+  .side{display:grid; gap:28px;}
+  .monitor{
+    padding:16px; border-radius:18px;
+    background:var(--chrome-grad);
+    box-shadow:0 12px 30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.4);
+  }
+  .screen{
+    position:relative; overflow:hidden; border-radius:24px / 30px;
+    padding:24px 24px 26px;
+    background:radial-gradient(120% 100% at 50% 40%,#0f3a21,#04170b 70%,#020a05);
+    box-shadow:inset 0 0 0 3px #111, inset 0 0 40px rgba(0,0,0,.9);
+    color:#a6ffbf; font-family:var(--cond);
+    text-shadow:0 0 6px rgba(70,255,140,.55);
+  }
+  .screen::after{content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px); pointer-events:none;}
+  .standby{font-size:12px; letter-spacing:.3em; text-transform:uppercase; opacity:.8;}
+  .stars{font-size:20px; letter-spacing:.2em; margin:10px 0 8px;}
+  .screen blockquote{margin:0; font-size:18px; line-height:1.4;}
+  .screen cite{display:block; margin-top:12px; font-style:normal; font-size:12px; letter-spacing:.16em; text-transform:uppercase; opacity:.85;}
+
+  .join{padding:28px;}
+  .join h3{margin:0 0 8px; font-family:var(--cond); font-size:26px; letter-spacing:.08em; text-transform:uppercase;}
+  .join p{margin:0 0 18px; color:#c9d0cd; font-size:16px;}
+  .join label{display:block; margin-bottom:8px; font-family:var(--cond); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--glow-soft);}
+  .join-row{display:flex; gap:10px;}
+  .join input{
+    flex:1; min-width:0; min-height:50px; padding:0 14px;
+    border-radius:10px; border:1px solid #6f7774; background:#030605; color:var(--cream);
+    font-family:var(--cond); font-size:15px;
+  }
+  .join input::placeholder{color:#6f7a75;}
+  .join .btn{padding:0 20px;}
+  .msg{display:none; margin:14px 0 0; font-family:var(--cond); font-size:13px; letter-spacing:.06em; color:var(--glow); }
+  .msg.show{display:block;}
+  .msg.err{color:#ff8a70;}
+  .fine-note{margin:14px 0 0; font-family:var(--cond); font-size:11.5px; letter-spacing:.06em; color:var(--muted);}
+
+  /* why listen */
+  .cards{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px;}
+  .card{padding:30px 28px;}
+  .card svg{width:56px; height:56px; display:block; margin-bottom:20px;}
+  .card h3{margin:0 0 10px; font-family:var(--cond); font-size:22px; letter-spacing:.08em; text-transform:uppercase;}
+  .card p{margin:0; color:#c9d0cd; font-size:16.5px;}
+
+  /* team */
+  .team{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px;}
+  .host{display:flex; gap:22px; align-items:center; padding:28px;}
+  .host .bezel{width:96px; height:96px; font-size:34px;}
+  .host h3{margin:0; font-family:var(--cond); font-size:24px; letter-spacing:.06em; text-transform:uppercase;}
+  .role{margin:2px 0 10px; font-family:var(--cond); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--glow-soft);}
+  .host p.bio{margin:0; color:#c9d0cd; font-style:italic; font-size:16.5px;}
+
+  /* bunker */
+  .bunker-grid{display:grid; grid-template-columns:260px 1fr; gap:56px; align-items:center;}
+  .hatch{width:100%; max-width:260px; height:auto; display:block; margin:0 auto;}
+  .bunker p.lead{margin:0 0 28px; font-size:clamp(18px,1.8vw,22px); line-height:1.5; color:var(--cream);}
+  .specs{list-style:none; margin:0; padding:0; max-width:520px;}
+  .specs li{display:flex; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px dashed #3a403e; font-family:var(--cond); font-size:14px; letter-spacing:.1em; text-transform:uppercase;}
+  .specs li span{color:var(--muted);}
+  .specs li b{color:var(--glow-soft); font-weight:700; text-align:right;}
+
+  /* footer */
+  footer{padding:80px 0 60px; text-align:center; background:#040605;}
+  .fan{width:64px; height:auto; display:block; margin:0 auto 24px;}
+  .fine{max-width:760px; margin:0 auto 18px; font-family:var(--cond); font-size:14px; line-height:1.8; color:var(--muted);}
+  .copy{margin:0; font-family:var(--cond); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#c9d0cd;}
+
+  /* ================= bottom player ================= */
+  .player{position:fixed; left:0; right:0; bottom:0; z-index:50; padding:0 14px calc(12px + env(safe-area-inset-bottom,0px)); pointer-events:none;}
+  .player-inner{
+    pointer-events:auto; max-width:960px; margin:0 auto;
+    display:flex; align-items:center; gap:16px;
+    padding:12px 16px; border-radius:16px;
+    background:rgba(8,11,10,.92);
+    border:1px solid #a9b1ae;
+    box-shadow:0 -6px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .eq{display:flex; align-items:flex-end; gap:3px; width:30px; height:30px; flex:0 0 auto;}
+  .eq span{width:4px; height:100%; background:var(--glow); border-radius:1px; transform-origin:bottom; transform:scaleY(.2); box-shadow:0 0 6px rgba(70,255,140,.5);}
+  .is-playing .eq span{animation:eq .8s ease-in-out infinite alternate;}
+  .eq span:nth-child(2){animation-delay:-.3s!important;}
+  .eq span:nth-child(3){animation-delay:-.55s!important;}
+  .eq span:nth-child(4){animation-delay:-.15s!important;}
+  .eq span:nth-child(5){animation-delay:-.7s!important;}
+  @keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+  .pmeta{flex:1; min-width:0;}
+  .plabel{display:block; font-family:var(--cond); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--glow-soft);}
+  .ptitle{display:block; font-family:var(--cond); font-size:16px; font-weight:700; color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:2px 0 6px;}
+  .scrub{display:flex; align-items:center; gap:10px;}
+  .time{font-family:var(--cond); font-size:11px; color:var(--muted); min-width:34px;}
+  .time.r{text-align:right;}
+  .scrub input{flex:1; min-width:0; -webkit-appearance:none; appearance:none; height:20px; background:transparent; margin:0; cursor:pointer;}
+  .scrub input::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:linear-gradient(90deg,var(--glow) var(--p,0%),#2e3533 var(--p,0%));}
+  .scrub input::-moz-range-track{height:4px; border-radius:2px; background:#2e3533;}
+  .scrub input::-moz-range-progress{height:4px; border-radius:2px; background:var(--glow);}
+  .scrub input::-webkit-slider-thumb{-webkit-appearance:none; width:14px; height:14px; margin-top:-5px; border-radius:50%; background:var(--chrome-grad); border:1px solid #000;}
+  .scrub input::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:#d5dbd9; border:1px solid #000;}
+  .pbtn{
+    flex:0 0 auto; width:54px; height:54px; border-radius:50%; border:0; cursor:pointer;
+    display:grid; place-items:center;
+    background:radial-gradient(circle at 40% 30%,#fbfdfc,#a9b1ae 45%,#4a514e 100%);
+    box-shadow:0 0 0 2px #000, 0 0 0 3px #6f7774, 0 4px 10px rgba(0,0,0,.6);
+  }
+  .pbtn svg{width:20px; height:20px; fill:#121614;}
+  .pbtn .i-pause{display:none;}
+  .is-playing .pbtn .i-pause{display:block;}
+  .is-playing .pbtn .i-play{display:none;}
+
+  /* ================= responsive ================= */
+  @media (max-width:900px){
+    .log-grid{grid-template-columns:1fr;}
+    .cards{grid-template-columns:1fr;}
+    .team{grid-template-columns:1fr;}
+    .bunker-grid{grid-template-columns:1fr; gap:36px;}
+    .hatch{max-width:200px;}
+  }
+  @media (max-width:640px){
+    :root{--pad:20px; --sec:70px;}
+    .nav,.freq{display:none;}
+    .topbar .wrap{justify-content:space-between;}
+    .windshield{margin:10px 8px 0; padding:56px 14px 230px; border-radius:46% 46% 0 0 / 44px 44px 0 0;}
+    .scene svg{width:190%; left:-45%;}
+    .dash{margin-top:-50px; padding:24px 0 36px; border-radius:50% 50% 0 0 / 60px 60px 0 0;}
+    .dash-copy{grid-template-columns:1fr; gap:24px; margin-top:20px;}
+    .ep{gap:14px; padding:12px 14px;}
+    .ep .bezel{width:52px; height:52px; font-size:19px;}
+    .ep-title{font-size:17px;}
+    .ep-icon{width:44px; height:44px;}
+    .host{padding:22px; gap:16px;}
+    .host .bezel{width:76px; height:76px; font-size:26px;}
+    .join-row{flex-direction:column;}
+    .player-inner{gap:12px; padding:10px 12px;}
+    .eq{display:none;}
+    .pbtn{width:50px; height:50px;}
+  }
+
+  /* ================= reduced motion ================= */
+  @media (prefers-reduced-motion:reduce){
+    .fog,.ticker-track,.al-lit,.eq span,.lamp-flicker,.is-playing .onair i{animation:none!important;}
+    .al-lit{opacity:1!important;}
+    .knob .pointer,.cluster .chan{transition:none!important;}
+    .ticker-track{flex-wrap:wrap; width:auto;}
+    .ticker-set[aria-hidden="true"]{display:none;}
+    .ticker-set{flex-wrap:wrap; justify-content:center; row-gap:8px;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= top bar ================= -->
+<header class="topbar">
+  <div class="wrap">
+    <span class="onair"><i aria-hidden="true"></i>On Air</span>
+    <span class="brand">The Campus Signal</span>
+    <nav class="nav" aria-label="Primary">
+      <a href="#episodes">Episodes</a>
+      <a href="#team">Team</a>
+      <a href="#subscribe">Subscribe</a>
+    </nav>
+    <span class="freq">Bunker B-12 · 101.5 FM</span>
+  </div>
+</header>
+
+<!-- ================= hero: you're in the driver's seat ================= -->
+<div class="hero" id="hero">
+  <div class="hero-inner">
+
+    <div class="windshield">
+      <div class="scene" aria-hidden="true">
+        <div class="fog f3"></div>
+        <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax meet">
+          <defs>
+            <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#0d1513"/><stop offset="1" stop-color="#1b2421"/>
+            </linearGradient>
+            <linearGradient id="refl" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff4a2a" stop-opacity=".22"/><stop offset="1" stop-color="#ff4a2a" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- dead trees -->
+          <g fill="#030504">
+            <path d="M0 400V150l30-40 10 50 22-90 14 70 30-40 6 80 40-30 10 60 36 20 20-50 18 70 40 10V400z"/>
+            <path d="M1200 400V130l-26-30-14 60-26-80-10 70-36-40-6 90-30-20-14 60-40 20-14-40-20 70-30 10V400z"/>
+            <path d="M120 250 L126 110 M126 150 L100 120 M126 170 L152 140 M126 130 L140 100" stroke="#030504" stroke-width="5"/>
+            <path d="M1080 250 L1074 100 M1074 140 L1100 112 M1074 170 L1048 138" stroke="#030504" stroke-width="5"/>
+          </g>
+          <!-- road -->
+          <path d="M560 160 L640 160 L1180 400 L20 400 Z" fill="url(#road)"/>
+          <path d="M560 160 L640 160 L1180 400 L20 400 Z" fill="url(#refl)"/>
+          <g fill="#bfc9b8" opacity=".55">
+            <path d="M597 168h6l1 12h-8z"/><path d="M594 196h12l2 22h-16z"/>
+            <path d="M590 245h20l3 34h-26z"/><path d="M584 318h32l5 52h-42z"/>
+          </g>
+        </svg>
+        <div class="fog f1"></div>
+        <div class="fog f2"></div>
+      </div>
+
+      <div class="ws-content">
+        <span class="pill">Campus Public Radio · 101.5 FM</span>
+        <h1 class="title">
+          <span class="the">The Campus</span>
+          <span class="sign"><span class="lit">Sign</span><span class="al"><span class="al-dark">al</span><span class="al-lit lit" aria-hidden="true">al</span></span></span>
+        </h1>
+      </div>
+    </div>
+
+    <div class="dash">
+      <div class="wrap">
+        <!-- instrument cluster -->
+        <svg class="cluster" id="cluster" viewBox="0 0 1400 560" aria-hidden="true">
+          <defs>
+            <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f6f8f7"/><stop offset=".4" stop-color="#b9c1be"/>
+              <stop offset=".52" stop-color="#555c59"/><stop offset=".72" stop-color="#d0d6d3"/><stop offset="1" stop-color="#6f7774"/>
+            </linearGradient>
+            <radialGradient id="glass" cx=".5" cy=".75" r=".75">
+              <stop offset="0" stop-color="#0b3a1f"/><stop offset=".55" stop-color="#041a0d"/><stop offset="1" stop-color="#010805"/>
+            </radialGradient>
+            <radialGradient id="gglass" cx=".5" cy=".6" r=".6">
+              <stop offset="0" stop-color="#0b3a1f"/><stop offset="1" stop-color="#010805"/>
+            </radialGradient>
+            <radialGradient id="pool" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#46ff8c" stop-opacity=".35"/><stop offset="1" stop-color="#46ff8c" stop-opacity="0"/>
+            </radialGradient>
+            <path id="win" d="M330 120 Q700 70 1070 120 Q1160 132 1165 230 L1165 470 Q1165 540 1095 540 L930 540 Q880 540 860 500 Q840 455 790 455 L610 455 Q560 455 540 500 Q520 540 470 540 L305 540 Q235 540 235 470 L235 230 Q240 132 330 120 Z"/>
+            <clipPath id="winClip"><use href="#win"/></clipPath>
+            <g id="glyphs"><path id="d0" d="M11 0C3 0 0 6 0 14V46C0 54 3 60 11 60C19 60 22 54 22 46V14C22 6 19 0 11 0Z"/><path id="d1" d="M4 9L13 0V60"/><path id="d2" d="M0 12C0 4 5 0 11 0C18 0 22 4 22 12C22 22 16 29 0 60H22"/><path id="d3" d="M1 8C3 2 7 0 11 0C18 0 22 4 22 13C22 22 17 28 9 28C17 28 22 34 22 46C22 55 18 60 11 60C6 60 2 58 0 52"/><path id="d4" d="M16 60V0L0 42H22"/><path id="d5" d="M21 0H3L1 26C4 24 7 23 11 23C18 23 22 30 22 41C22 54 18 60 11 60C5 60 1 56 0 50"/><path id="d6" d="M20 6C18 2 15 0 11 0C4 0 0 8 0 22V46C0 55 4 60 11 60C18 60 22 55 22 46V38C22 29 18 25 11 25C5 25 0 29 0 36"/><path id="d7" d="M0 0H22L7 60"/><path id="d8" d="M11 28C5 28 1 24 1 14C1 5 5 0 11 0C17 0 21 5 21 14C21 24 17 28 11 28C4 28 0 34 0 45C0 55 4 60 11 60C18 60 22 55 22 45C22 34 18 28 11 28Z"/><path id="d9" d="M22 24C22 31 17 35 11 35C4 35 0 31 0 22V14C0 5 4 0 11 0C18 0 22 5 22 14V38C22 52 18 60 11 60C7 60 4 58 2 54"/></g>
+            <g id="gneedle"><path d="M-3 6 L0 -62 L3 6 Z" fill="#ff5a2a"/><circle r="10" fill="#1a1e1d" stroke="url(#chrome)" stroke-width="4"/></g>
+          </defs>
+
+          <!-- chrome lettering + pilot lamps -->
+          <text x="700" y="52" text-anchor="middle" font-family="Arial Narrow, Avenir Next Condensed, Roboto Condensed, Helvetica Neue, Arial, sans-serif" font-size="40" letter-spacing="24" fill="url(#chrome)" stroke="#000" stroke-width="1">CAMPUS SIGNAL</text>
+          <g class="lamp-flicker">
+            <circle cx="300" cy="44" r="26" fill="url(#pool)"/><circle cx="300" cy="44" r="9" fill="#bfffd3"/>
+            <circle cx="1100" cy="44" r="26" fill="url(#pool)"/><circle cx="1100" cy="44" r="9" fill="#bfffd3"/>
+          </g>
+
+          <!-- speedometer -->
+          <use href="#win" fill="url(#glass)"/>
+          <g clip-path="url(#winClip)">
+            <use href="#win" fill="none" stroke="#46ff8c" stroke-opacity=".14" stroke-width="60"/>
+            <path d="M368.9 473.0L405.2 478.2M377.9 442.4L393.6 446.2M391.3 412.8L425.2 424.6M408.8 384.7L423.0 391.3M430.3 358.4L459.9 376.1M455.5 334.3L467.4 343.4M483.9 312.7L507.6 335.5M515.3 293.9L524.3 304.9M549.1 278.2L565.7 304.7M585.0 265.7L590.6 278.1M622.5 256.7L631.0 285.6M661.0 251.2L662.9 264.3M700.0 249.4L700.0 279.1M739.0 251.2L737.1 264.3M777.5 256.7L769.0 285.6M815.0 265.7L809.4 278.1M850.9 278.2L834.3 304.7M884.7 293.9L875.7 304.9M916.1 312.7L892.4 335.5M944.5 334.3L932.6 343.4M969.7 358.4L940.1 376.1M991.2 384.7L977.0 391.3M1008.7 412.8L974.8 424.6M1022.1 442.4L1006.4 446.2M1031.1 473.0L994.8 478.2" stroke="#9dffc0" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+            <g class="num-glow">
+<g transform="translate(296.2 462.7) rotate(-40.0) scale(0.7 0.95) translate(-11.0 -30)"><use href="#d0" x="0"/></g>
+<g transform="translate(323.5 389.3) rotate(-33.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d1" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(371.1 322.9) rotate(-26.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d2" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(436.5 267.2) rotate(-20.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d3" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(516.0 225.1) rotate(-13.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d4" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(605.4 198.9) rotate(-6.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d5" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(700.0 190.0) rotate(0.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d6" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(794.6 198.9) rotate(6.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d7" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(884.0 225.1) rotate(13.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d8" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(963.5 267.2) rotate(20.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d9" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(1028.9 322.9) rotate(26.7) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d0" x="28"/><use href="#d0" x="56"/></g>
+<g transform="translate(1076.5 389.3) rotate(33.3) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d1" x="28"/><use href="#d0" x="56"/></g>
+<g transform="translate(1103.8 462.7) rotate(40.0) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d2" x="28"/><use href="#d0" x="56"/></g>
+            </g>
+            <g class="num">
+<g transform="translate(296.2 462.7) rotate(-40.0) scale(0.7 0.95) translate(-11.0 -30)"><use href="#d0" x="0"/></g>
+<g transform="translate(323.5 389.3) rotate(-33.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d1" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(371.1 322.9) rotate(-26.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d2" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(436.5 267.2) rotate(-20.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d3" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(516.0 225.1) rotate(-13.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d4" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(605.4 198.9) rotate(-6.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d5" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(700.0 190.0) rotate(0.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d6" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(794.6 198.9) rotate(6.7) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d7" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(884.0 225.1) rotate(13.3) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d8" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(963.5 267.2) rotate(20.0) scale(0.7 0.95) translate(-25.0 -30)"><use href="#d9" x="0"/><use href="#d0" x="28"/></g>
+<g transform="translate(1028.9 322.9) rotate(26.7) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d0" x="28"/><use href="#d0" x="56"/></g>
+<g transform="translate(1076.5 389.3) rotate(33.3) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d1" x="28"/><use href="#d0" x="56"/></g>
+<g transform="translate(1103.8 462.7) rotate(40.0) scale(0.7 0.95) translate(-39.0 -30)"><use href="#d1" x="0"/><use href="#d2" x="28"/><use href="#d0" x="56"/></g>
+            </g>
+            <circle class="chan" data-ep="8" cx="412.2" cy="347.6" r="7"/>
+            <circle class="chan" data-ep="9" cx="539.0" cy="262.0" r="7"/>
+            <circle class="chan" data-ep="10" cx="700.0" cy="231.2" r="7"/>
+            <circle class="chan" data-ep="11" cx="861.0" cy="262.0" r="7"/>
+            <circle class="chan" data-ep="12" cx="987.8" cy="347.6" r="7"/>
+            <g id="speedNeedle" transform="rotate(-74.17 700 560)">
+              <path d="M690 560 L698 290 L702 290 L710 560 Z" fill="#ff5a24"/>
+              <path d="M697 560 L700 294 L703 560 Z" fill="#ffd2b8"/>
+            </g>
+            <!-- odometer -->
+            <rect x="608" y="398" width="184" height="42" rx="4" fill="#020604" stroke="#7aa88a" stroke-width="2"/>
+            <text id="odo" x="700" y="428" text-anchor="middle" font-family="Arial Narrow, Avenir Next Condensed, Roboto Condensed, Helvetica Neue, Arial, sans-serif" font-size="32" font-weight="700" fill="#c9ffd9" letter-spacing="6">01958<tspan fill="#ffd9c4">0</tspan></text>
+          </g>
+          <use href="#win" fill="none" stroke="url(#chrome)" stroke-width="14"/>
+          <use href="#win" fill="none" stroke="#46ff8c" stroke-width="3.5" opacity=".95"/>
+          <!-- glow pool under the hump -->
+          <ellipse cx="700" cy="470" rx="210" ry="40" fill="url(#pool)" opacity=".9"/>
+
+          <!-- side gauges -->
+          <g id="gauges">
+            <g>
+              <circle cx="120" cy="190" r="92" fill="url(#pool)"/>
+              <circle cx="120" cy="190" r="80" fill="url(#gglass)" stroke="url(#chrome)" stroke-width="12"/>
+              <circle cx="120" cy="190" r="70" fill="none" stroke="#46ff8c" stroke-width="3"/>
+              <path d="M62.8 157.0L73.2 163.0M77.6 139.4L81.4 144.0M97.4 128.0L99.5 133.6M120.0 124.0L120.0 136.0M142.6 128.0L140.5 133.6M162.4 139.4L158.6 144.0M177.2 157.0L166.8 163.0" stroke="#9dffc0" stroke-width="4" stroke-linecap="round"/>
+              <text class="lab" x="74" y="142" font-size="18">E</text><text class="lab" x="166" y="142" font-size="18">F</text>
+              <text class="lab" x="120" y="236" font-size="20">FUEL</text>
+              <use id="gFuel" href="#gneedle" transform="translate(120 190) rotate(40)"/>
+            </g>
+            <g>
+              <circle cx="120" cy="420" r="92" fill="url(#pool)"/>
+              <circle cx="120" cy="420" r="80" fill="url(#gglass)" stroke="url(#chrome)" stroke-width="12"/>
+              <circle cx="120" cy="420" r="70" fill="none" stroke="#46ff8c" stroke-width="3"/>
+              <path d="M62.8 387.0L73.2 393.0M77.6 369.4L81.4 374.0M97.4 358.0L99.5 363.6M120.0 354.0L120.0 366.0M142.6 358.0L140.5 363.6M162.4 369.4L158.6 374.0M177.2 387.0L166.8 393.0" stroke="#9dffc0" stroke-width="4" stroke-linecap="round"/>
+              <text class="lab" x="74" y="372" font-size="18">D</text><text class="lab" x="166" y="372" font-size="18">C</text>
+              <text class="lab" x="120" y="466" font-size="20">AMP</text>
+              <use id="gAmp" href="#gneedle" transform="translate(120 420) rotate(0)"/>
+            </g>
+            <g>
+              <circle cx="1280" cy="190" r="92" fill="url(#pool)"/>
+              <circle cx="1280" cy="190" r="80" fill="url(#gglass)" stroke="url(#chrome)" stroke-width="12"/>
+              <circle cx="1280" cy="190" r="70" fill="none" stroke="#46ff8c" stroke-width="3"/>
+              <path d="M1222.8 157.0L1233.2 163.0M1237.6 139.4L1241.4 144.0M1257.4 128.0L1259.5 133.6M1280.0 124.0L1280.0 136.0M1302.6 128.0L1300.5 133.6M1322.4 139.4L1318.6 144.0M1337.2 157.0L1326.8 163.0" stroke="#9dffc0" stroke-width="4" stroke-linecap="round"/>
+              <text class="lab" x="1234" y="142" font-size="18">C</text><text class="lab" x="1326" y="142" font-size="18">H</text>
+              <text class="lab" x="1280" y="236" font-size="20">TEMP</text>
+              <use id="gTemp" href="#gneedle" transform="translate(1280 190) rotate(-45)"/>
+            </g>
+            <g>
+              <circle cx="1280" cy="420" r="92" fill="url(#pool)"/>
+              <circle cx="1280" cy="420" r="80" fill="url(#gglass)" stroke="url(#chrome)" stroke-width="12"/>
+              <circle cx="1280" cy="420" r="70" fill="none" stroke="#46ff8c" stroke-width="3"/>
+              <path d="M1222.8 387.0L1233.2 393.0M1237.6 369.4L1241.4 374.0M1257.4 358.0L1259.5 363.6M1280.0 354.0L1280.0 366.0M1302.6 358.0L1300.5 363.6M1322.4 369.4L1318.6 374.0M1337.2 387.0L1326.8 393.0" stroke="#9dffc0" stroke-width="4" stroke-linecap="round"/>
+              <text class="lab" x="1234" y="372" font-size="18">L</text><text class="lab" x="1326" y="372" font-size="18">H</text>
+              <text class="lab" x="1280" y="466" font-size="20">OIL</text>
+              <use id="gOil" href="#gneedle" transform="translate(1280 420) rotate(5)"/>
+            </g>
+          </g>
+        </svg>
+
+        <!-- channel dial: the speedometer is the radio -->
+        <div class="tuner">
+          <div class="tuner-ring" id="ring">
+            <button class="knob" id="tune" type="button" aria-label="Change channel. Now: none selected"><span class="pointer" id="knobPtr"></span></button>
+          </div>
+          <span class="tuner-label" aria-hidden="true">Tune</span>
+        </div>
+
+        <div class="dash-copy">
+          <div>
+            <p class="subline">All the news that's fit to survive.</p>
+            <p class="tagline">Your campus, sealed for your protection.</p>
+          </div>
+          <div class="cta">
+            <button class="btn" id="heroPlay" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" id="heroIcon"><path d="M6 3.5v17l15-8.5z"/></svg>
+              <span id="heroLabel">Play Episode 12</span>
+            </button>
+            <div class="tags"><span>New every Tuesday</span><span>No ads · No brakes</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ticker ================= -->
+<div class="ticker" role="region" aria-label="Campus headlines">
+  <div class="ticker-track">
+    <div class="ticker-set">
+      <span>Dean approves wrist-radio charging stations in every lecture hall</span>
+      <span>Soda fountain reopens after 200-year restoration</span>
+      <span>Squirrel population “contained,” says Facilities</span>
+      <span>Midterm schedule moved to Sub-Level 3</span>
+      <span>Library quiet zone now enforced by turrets</span>
+      <span>Student Union elevator still only goes down</span>
+    </div>
+    <div class="ticker-set" aria-hidden="true">
+      <span>Dean approves wrist-radio charging stations in every lecture hall</span>
+      <span>Soda fountain reopens after 200-year restoration</span>
+      <span>Squirrel population “contained,” says Facilities</span>
+      <span>Midterm schedule moved to Sub-Level 3</span>
+      <span>Library quiet zone now enforced by turrets</span>
+      <span>Student Union elevator still only goes down</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- ================= 01 transmission log ================= -->
+  <section id="episodes">
+    <div class="wrap">
+      <div class="sec-head"><span class="no">01</span><h2>Transmission Log</h2><span class="rule" aria-hidden="true"></span></div>
+      <p class="note">Five most recent broadcasts · tap to listen</p>
+
+      <div class="log-grid">
+        <div class="eps" id="epList">
+          <button class="ep" type="button" data-ep="12" data-speed="100" data-freq="101.5" data-title="The Soda Fountain Reopens (And Other Miracles)" data-src="audio/ep12.wav" aria-current="false">
+            <span class="bezel" aria-hidden="true">12</span>
+            <span class="ep-body">
+              <span class="ep-title">The Soda Fountain Reopens (And Other Miracles)</span>
+              <span class="ep-meta"><span class="new">New</span><span class="dot"></span>0:50<span class="dot"></span>Campus Affairs</span>
+            </span>
+            <span class="ep-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg></span>
+          </button>
+          <button class="ep" type="button" data-ep="11" data-speed="80" data-freq="98.1" data-title="Dean Vickers Declares War on the Squirrels" data-src="audio/ep11.wav" aria-current="false">
+            <span class="bezel" aria-hidden="true">11</span>
+            <span class="ep-body">
+              <span class="ep-title">Dean Vickers Declares War on the Squirrels</span>
+              <span class="ep-meta">0:14<span class="dot"></span>Administration</span>
+            </span>
+            <span class="ep-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg></span>
+          </button>
+          <button class="ep" type="button" data-ep="10" data-speed="60" data-freq="94.7" data-title="Midterms in the Underground: A Survivor's Guide" data-src="audio/ep10.wav" aria-current="false">
+            <span class="bezel" aria-hidden="true">10</span>
+            <span class="ep-body">
+              <span class="ep-title">Midterms in the Underground: A Survivor's Guide</span>
+              <span class="ep-meta">0:15<span class="dot"></span>Student Life</span>
+            </span>
+            <span class="ep-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg></span>
+          </button>
+          <button class="ep" type="button" data-ep="9" data-speed="40" data-freq="91.9" data-title="Who Keeps Leaving Soda in the Library?" data-src="audio/ep9.wav" aria-current="false">
+            <span class="bezel" aria-hidden="true">9</span>
+            <span class="ep-body">
+              <span class="ep-title">Who Keeps Leaving Soda in the Library?</span>
+              <span class="ep-meta">0:13<span class="dot"></span>Investigation</span>
+            </span>
+            <span class="ep-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg></span>
+          </button>
+          <button class="ep" type="button" data-ep="8" data-speed="20" data-freq="89.3" data-title="The Great Parking Lot Radiation Scare of '77" data-src="audio/ep8.wav" aria-current="false">
+            <span class="bezel" aria-hidden="true">8</span>
+            <span class="ep-body">
+              <span class="ep-title">The Great Parking Lot Radiation Scare of '77</span>
+              <span class="ep-meta">0:14<span class="dot"></span>Archive</span>
+            </span>
+            <span class="ep-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.5z"/></svg></span>
+          </button>
+        </div>
+
+        <aside class="side">
+          <figure class="monitor" style="margin:0">
+            <div class="screen">
+              <div class="standby">Please stand by</div>
+              <div class="stars" role="img" aria-label="Five out of five stars">★★★★★</div>
+              <blockquote>“The only news source I trust while queued for rations.”</blockquote>
+              <cite>The Lower Deck Gazette</cite>
+            </div>
+          </figure>
+
+          <div class="panel join" id="subscribe">
+            <h3>Join the Signal</h3>
+            <p>One transmission each Tuesday, the moment the sirens stop. No spam. No surface mail.</p>
+            <form id="joinForm" novalidate>
+              <label for="email">Campus email</label>
+              <div class="join-row">
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@campus.edu" required>
+                <button class="btn" type="submit">Transmit</button>
+              </div>
+              <p class="msg" id="formMsg" role="status"></p>
+              <p class="fine-note">We will never share your frequency. Unsubscribe by filing form 12-B.</p>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 02 why listen ================= -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head"><span class="no">02</span><h2>Why Listen?</h2><span class="rule" aria-hidden="true"></span></div>
+      <p class="note">Sanctioned by the Office of Student Morale</p>
+      <div class="cards">
+        <article class="panel card">
+          <svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="#9dffc0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="28" cy="28" r="24" stroke="#a9b1ae"/><path d="M17 29l7 7 15-16"/>
+          </svg>
+          <h3>Fact-checked</h3>
+          <p>Every claim verified by two editors and one very tired owl.</p>
+        </article>
+        <article class="panel card">
+          <svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="#9dffc0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="28" cy="28" r="24" stroke="#a9b1ae"/><circle cx="28" cy="28" r="13"/><path d="M28 15v-4M28 45v-4M15 28h-4M45 28h-4"/><path d="M23 28h10M28 23v10"/>
+          </svg>
+          <h3>Sealed &amp; sanitary</h3>
+          <p>Recorded in a sealed studio. No outside air, no outside opinions.</p>
+        </article>
+        <article class="panel card">
+          <svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="#9dffc0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="28" cy="28" r="24" stroke="#a9b1ae"/><path d="M18 34c4-12 16-12 20 0"/><path d="M14 38c6-20 22-20 28 0"/><circle cx="28" cy="38" r="2.5" fill="#9dffc0"/>
+          </svg>
+          <h3>Free forever</h3>
+          <p>No paywall, no sponsor reads, no rations required. Ever.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 03 team ================= -->
+  <section id="team">
+    <div class="wrap">
+      <div class="sec-head"><span class="no">03</span><h2>Broadcast Team</h2><span class="rule" aria-hidden="true"></span></div>
+      <p class="note">Two voices, one front seat</p>
+      <div class="team">
+        <article class="panel host">
+          <span class="bezel" aria-hidden="true">TV</span>
+          <div>
+            <h3>Tina Vance</h3>
+            <p class="role">Editor-in-Chief</p>
+            <p class="bio">Has read every issue since 2077. Will correct your grammar mid-sentence.</p>
+          </div>
+        </article>
+        <article class="panel host">
+          <span class="bezel" aria-hidden="true">GH</span>
+          <div>
+            <h3>Gus Holt</h3>
+            <p class="role">Campus Affairs</p>
+            <p class="bio">Knows where the bodies are buried. (Under the quad. It's fine.)</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 bunker ================= -->
+  <section class="bunker">
+    <div class="wrap">
+      <div class="sec-head"><span class="no">04</span><h2>Bunker B-12</h2><span class="rule" aria-hidden="true"></span></div>
+      <p class="note">Our studio · Sub-Level 3</p>
+      <div class="bunker-grid">
+        <svg class="hatch" viewBox="0 0 240 240" aria-hidden="true">
+          <defs>
+            <linearGradient id="hchrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f6f8f7"/><stop offset=".45" stop-color="#9aa29f"/><stop offset=".55" stop-color="#4a514e"/><stop offset="1" stop-color="#c9d0cd"/>
+            </linearGradient>
+            <radialGradient id="hglass" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#0f3a21"/><stop offset="1" stop-color="#020a05"/></radialGradient>
+          </defs>
+          <circle cx="120" cy="120" r="116" fill="#46ff8c" opacity=".07"/>
+          <circle cx="120" cy="120" r="106" fill="#151a18" stroke="url(#hchrome)" stroke-width="12"/>
+          <g fill="url(#hchrome)">
+            <circle cx="120" cy="26" r="6"/><circle cx="120" cy="214" r="6"/><circle cx="26" cy="120" r="6"/><circle cx="214" cy="120" r="6"/>
+            <circle cx="53.5" cy="53.5" r="6"/><circle cx="186.5" cy="53.5" r="6"/><circle cx="53.5" cy="186.5" r="6"/><circle cx="186.5" cy="186.5" r="6"/>
+          </g>
+          <circle cx="120" cy="120" r="70" fill="url(#hglass)" stroke="url(#hchrome)" stroke-width="8"/>
+          <circle cx="120" cy="120" r="62" fill="none" stroke="#46ff8c" stroke-width="2.5" opacity=".9"/>
+          <g stroke="url(#hchrome)" stroke-width="10" stroke-linecap="round">
+            <path d="M120 72v96M72 120h96"/>
+          </g>
+          <circle cx="120" cy="120" r="16" fill="#b3141b" stroke="url(#hchrome)" stroke-width="5"/>
+          <path d="M84 92 Q100 76 122 74" stroke="#fff" stroke-opacity=".25" stroke-width="5" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <p class="lead">Forty feet beneath the Student Union, behind a hatch that weighs more than the Dean's ego. Our signal reaches every dorm, lab, and unauthorized rooftop.</p>
+          <ul class="specs">
+            <li><span>Power</span><b>1 reactor + 2 hamsters</b></li>
+            <li><span>Signal</span><b>101.5 FM · 12 mi</b></li>
+            <li><span>Exit</span><b>Please don't</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= footer ================= -->
+<footer>
+  <div class="wrap">
+    <svg class="fan" viewBox="0 0 80 50" aria-hidden="true">
+      <defs><linearGradient id="fchrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8f7"/><stop offset=".5" stop-color="#6f7774"/><stop offset="1" stop-color="#c9d0cd"/></linearGradient></defs>
+      <path d="M40 46 L4 22 A40 40 0 0 1 76 22 Z" fill="none" stroke="url(#fchrome)" stroke-width="2.5"/>
+      <g stroke="url(#fchrome)" stroke-width="2"><path d="M40 46 L16 12"/><path d="M40 46 L28 6"/><path d="M40 46 V5"/><path d="M40 46 L52 6"/><path d="M40 46 L64 12"/></g>
+      <circle cx="40" cy="46" r="3.5" fill="#46ff8c"/>
+    </svg>
+    <p class="fine">THE CAMPUS SIGNAL is a student production of the Campus Broadcasting Division, a wholly fictional outfit, not liable for spontaneous mutation, overdue library books, or statements made by the Dean's office after 10 p.m. Audience discretion advised: contains news. Please stand by.</p>
+    <p class="copy">© 2077 Campus Broadcasting · All frequencies reserved</p>
+  </div>
+</footer>
+
+<!-- ================= sticky player ================= -->
+<div class="player" id="player">
+  <audio id="audio" preload="metadata"></audio>
+  <div class="player-inner">
+    <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="pmeta">
+      <span class="plabel" id="pLabel">Campus Public Radio · 101.5 FM</span>
+      <span class="ptitle" id="pTitle">Select a transmission</span>
+      <div class="scrub">
+        <span class="time" id="tCur">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Seek within episode">
+        <span class="time r" id="tDur">0:00</span>
+      </div>
+    </div>
+    <button class="pbtn" id="playBtn" type="button" aria-label="Play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var audio = $("audio"), epList = $("epList");
+  var cards = Array.prototype.slice.call(epList.querySelectorAll(".ep"));
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var current = null;
+  var PLAY = '<path d="M6 3.5v17l15-8.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+
+  /* ---------- channel dial: the speedometer is the radio ----------
+     Each episode is a channel. The speedometer needle swings to it,
+     and the TUNE knob turns to point at it. */
+  var KNOB = [-80, -40, 0, 40, 80];                 // knob angle per channel (Ep 8 → Ep 12)
+  var ring = $("ring"), knobPtr = $("knobPtr"), tune = $("tune");
+  var chans = Array.prototype.slice.call(document.querySelectorAll("#cluster .chan"));
+  var order = cards.slice().sort(function (a, b) { return +a.dataset.ep - +b.dataset.ep; }); // 8..12
+  order.forEach(function (card, i) {
+    card._speed = +card.dataset.speed;
+    card._knob = KNOB[i];
+    var dot = document.createElement("i");
+    var a = KNOB[i] * Math.PI / 180;
+    dot.style.transform = "translate(" + (Math.sin(a) * 62).toFixed(1) + "px," + (-Math.cos(a) * 62).toFixed(1) + "px)";
+    ring.appendChild(dot);
+    card._dot = dot;
+  });
+  /* The knob is the single source of control for the speedometer needle.
+     One fixed mapping links them: speed = 60 + knobAngle / 2
+     (-120° = 0, -80° = 20, -40° = 40, 0° = 60, 40° = 80, 80° = 100). */
+  var KNOB_REST = -120;                 // no channel selected → needle at 0
+  var knobAngle = KNOB_REST, knobTarget = KNOB_REST;
+  function knobToSpeed(a) { return 60 + a / 2; }
+  function applyKnob() {
+    knobPtr.style.transform = "rotate(" + knobAngle.toFixed(2) + "deg)";
+    setSpeed(knobToSpeed(knobAngle));
+  }
+  function turnKnob(card) {
+    knobTarget = card._knob;
+    if (reduce.matches) { knobAngle = knobTarget; applyKnob(); }
+    else kick();
+  }
+
+  tune.addEventListener("click", function () {
+    var i = current ? order.indexOf(current) : order.length - 2;
+    playCard(order[(i + 1) % order.length], true);
+  });
+
+  /* ---------- playback ---------- */
+  function fmt(s) {
+    if (!isFinite(s) || s < 0) s = 0;
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+  }
+
+  function render() {
+    var playing = !audio.paused && !!current;
+    var dur = isFinite(audio.duration) ? audio.duration : 0;
+    $("tCur").textContent = fmt(audio.currentTime);
+    $("tDur").textContent = fmt(dur);
+    var p = dur ? audio.currentTime / dur : 0;
+    $("seek").value = String(Math.round(p * 1000));
+    $("seek").style.setProperty("--p", (p * 100).toFixed(1) + "%");
+    document.body.classList.toggle("is-playing", playing);
+    $("player").classList.toggle("is-playing", playing);
+    $("playBtn").setAttribute("aria-label", playing ? "Pause" : "Play");
+    if (current) {
+      $("pLabel").textContent = "Episode " + current.dataset.ep + " · " + (playing ? "Transmitting" : "Paused");
+      tune.setAttribute("aria-label", "Change channel. Now on episode " + current.dataset.ep);
+    }
+    var heroOn = playing && current && current.dataset.ep === "12";
+    $("heroLabel").textContent = heroOn ? "Pause Episode 12" : "Play Episode 12";
+    $("heroIcon").innerHTML = heroOn ? PAUSE : PLAY;
+    cards.forEach(function (c) {
+      var on = c === current;
+      c.setAttribute("aria-current", on ? "true" : "false");
+      c.classList.toggle("playing", on && playing);
+      c.querySelector(".ep-icon svg").innerHTML = on && playing ? PAUSE : PLAY;
+      c._dot.classList.toggle("on", on);
+    });
+    chans.forEach(function (d) { d.classList.toggle("on", !!current && d.getAttribute("data-ep") === current.dataset.ep); });
+  }
+
+  function setTrack(card) {
+    turnKnob(card);
+    current = card;
+    $("pTitle").textContent = card.dataset.title;
+    if (audio.getAttribute("src") !== card.dataset.src) {
+      audio.setAttribute("src", card.dataset.src);
+      audio.load();
+    } else {
+      audio.currentTime = 0;
+    }
+  }
+
+  function start() {
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { render(); });
+  }
+
+  function playCard(card, forceStart) {
+    if (!card) return;
+    if (card === current && !audio.paused && !forceStart) { audio.pause(); return; }
+    if (card !== current || audio.ended) setTrack(card);
+    start();
+    render();
+    kick();
+  }
+
+  $("playBtn").addEventListener("click", function () {
+    if (!current) { playCard(epList.querySelector('.ep[data-ep="12"]')); return; }
+    if (audio.paused) start(); else audio.pause();
+    render();
+  });
+  $("heroPlay").addEventListener("click", function () {
+    playCard(epList.querySelector('.ep[data-ep="12"]'));
+  });
+  epList.addEventListener("click", function (e) {
+    var card = e.target.closest(".ep");
+    if (card) playCard(card);
+  });
+  $("seek").addEventListener("input", function () {
+    if (!isFinite(audio.duration)) return;
+    audio.currentTime = (+this.value / 1000) * audio.duration;
+    render();
+  });
+  ["timeupdate", "loadedmetadata", "durationchange", "play", "pause", "ended"].forEach(function (ev) {
+    audio.addEventListener(ev, render);
+  });
+  audio.addEventListener("error", function () {
+    if (!current) return;
+    $("pLabel").textContent = "Transmission lost";
+    $("pTitle").textContent = "Check the bunker wiring";
+    render();
+  });
+
+  /* ---------- dashboard needles ---------- */
+  var ANG = [[-74.17, 293.8], [-63.48, 294.5], [-52.3, 291.0], [-40.37, 284.8], [-27.6, 278.1], [-14.03, 272.9], [0.0, 271.0], [14.03, 272.9], [27.6, 278.1], [40.37, 284.8], [52.3, 291.0], [63.48, 294.5], [74.17, 293.8]]; // [angle, length] for 0,10,...,120
+  var sN = $("speedNeedle"), odo = $("odo");
+  var g = { fuel: $("gFuel"), amp: $("gAmp"), temp: $("gTemp"), oil: $("gOil") };
+  var st = { speed: 0, fuel: .9, amp: 0, temp: 0, oil: .45 };
+  var miles = 19580, lastT = 0, heroVisible = true, raf = 0;
+
+  function setSpeed(v) {
+    v = Math.max(0, Math.min(120, v));
+    var i = Math.min(11, Math.floor(v / 10)), f = v / 10 - i;
+    var a = ANG[i][0] + (ANG[i + 1][0] - ANG[i][0]) * f;
+    var L = ANG[i][1] + (ANG[i + 1][1] - ANG[i][1]) * f;
+    sN.setAttribute("transform", "rotate(" + a.toFixed(2) + " 700 560) translate(0 560) scale(1 " + (L / 270).toFixed(3) + ") translate(0 -560)");
+  }
+  function setGauge(el, cx, cy, v) {
+    el.setAttribute("transform", "translate(" + cx + " " + cy + ") rotate(" + (-60 + 120 * Math.max(0, Math.min(1, v))).toFixed(2) + ")");
+  }
+  function ease(k, target, rate) { st[k] += (target - st[k]) * rate; }
+
+  function frame(t) {
+    raf = 0;
+    var playing = !audio.paused && !!current;
+    var dur = isFinite(audio.duration) && audio.duration ? audio.duration : 0;
+    var p = dur ? audio.currentTime / dur : 0;
+    /* knob turns smoothly toward its target; the needle follows it in real time */
+    if (Math.abs(knobTarget - knobAngle) > .05) knobAngle += (knobTarget - knobAngle) * .08;
+    else knobAngle = knobTarget;
+    applyKnob();
+    ease("fuel", current ? 1 - p : .9, .05);
+    ease("temp", playing ? .72 : .18, .006);
+    ease("amp", playing ? .55 + Math.sin(t / 90) * .12 + Math.sin(t / 37) * .05 : .5, .2);
+    ease("oil", playing ? .6 + Math.sin(t / 800) * .03 : .42, .03);
+    setGauge(g.fuel, 120, 190, st.fuel);
+    setGauge(g.amp, 120, 420, st.amp);
+    setGauge(g.temp, 1280, 190, st.temp);
+    setGauge(g.oil, 1280, 420, st.oil);
+    if (playing && lastT) miles += (t - lastT) / 1000;
+    lastT = t;
+    var m = Math.floor(miles);
+    odo.innerHTML = String(Math.floor(m / 10)).padStart(5, "0").slice(-5) + '<tspan fill="#ffd9c4">' + (m % 10) + "</tspan>";
+    if (heroVisible) raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!reduce.matches && !raf && heroVisible) raf = requestAnimationFrame(frame); }
+
+  applyKnob();
+  if (!reduce.matches) {
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (e) { heroVisible = e[0].isIntersecting; if (heroVisible) kick(); }).observe($("hero"));
+    }
+    kick();
+  }
+
+  /* phone: crop the side gauges so the speedometer stays readable */
+  var cluster = $("cluster"), narrow = window.matchMedia("(max-width: 640px)");
+  function fit() {
+    cluster.setAttribute("viewBox", narrow.matches ? "215 0 970 560" : "0 0 1400 560");
+    $("gauges").style.display = narrow.matches ? "none" : "";
+  }
+  narrow.addEventListener ? narrow.addEventListener("change", fit) : narrow.addListener(fit);
+  fit();
+
+  /* ---------- sign-up ---------- */
+  $("joinForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("email"), msg = $("formMsg");
+    var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
+    msg.classList.add("show");
+    msg.classList.toggle("err", !ok);
+    if (!ok) { msg.textContent = "Signal too weak: enter a valid campus email."; email.focus(); return; }
+    msg.textContent = "Transmitted. Welcome aboard, Dweller.";
+    this.reset();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
