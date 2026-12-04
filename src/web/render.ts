@@ -51,6 +51,10 @@ export type PageText = {
   brand: Brand;
   pageTitle: string;
   emptyStateMessage: string;
+  /** Message on the not-found page (text). */
+  notFoundMessage: string;
+  /** Label of the not-found page link back to the site root (text). */
+  notFoundHomeLabel: string;
   audioLabel: string;
   /** Empty by default: no extra section appears unless config supplies one. */
   extraSections: readonly ExtraSection[];
@@ -95,7 +99,8 @@ export type RenderInput =
       /** Audio `src`; defaults to `/episode.mp3`. */
       audioSrc?: string;
     }
-  | { kind: "empty" };
+  | { kind: "empty" }
+  | { kind: "not-found" };
 
 /** Escapes & < > " ' so a string is safe in element text and quoted attribute values. */
 export function escapeHtml(value: string): string {
@@ -168,7 +173,7 @@ function bezelOf(generatedFor: string): string {
 }
 
 function renderLogEntry(e: ArchiveEntryView, basePath: string): string {
-  const href = `${basePath}/?episode=${encodeURIComponent(e.id)}`;
+  const href = `${basePath}/episodes/${encodeURIComponent(e.id)}/`;
   const current = e.isSelected ? ` aria-current="true"` : "";
   const titles = e.storyTitles.map((t) => `<li>${escapeHtml(t)}</li>`).join("");
   const stories = `${e.storyCount} ${e.storyCount === 1 ? "story" : "stories"}`;
@@ -367,6 +372,16 @@ function renderEmptyMain(text: PageText): string {
   );
 }
 
+/** Not-found main: same shell as the empty page, with the message as visible text and a link to the site root. */
+function renderNotFoundMain(text: PageText): string {
+  const home = `${text.basePath ?? ""}/`;
+  return (
+    `<main><div class="wrap"><p class="empty-state">${escapeHtml(text.notFoundMessage)}</p>` +
+    `<p class="not-found-home"><a href="${escapeHtml(home)}">${escapeHtml(text.notFoundHomeLabel)}</a></p>` +
+    `${renderExtraSections(text.extraSections)}</div>${renderSections(text, false)}</main>`
+  );
+}
+
 /** Design_Source order after the ticker: Transmission Log, Why Listen?, Broadcast Team, Bunker B-12. */
 function renderSections(text: PageText, listed: boolean): string {
   const log = listed ? renderTransmissionLog(text.listedEpisodes, text.transmissionLogNote, renderJoinPanel(text.joinPanelText), text.basePath ?? "") : "";
@@ -378,7 +393,12 @@ export function renderPage(input: RenderInput, text: PageText): string {
   const basePath = text.basePath ?? "";
   const assets = escapeHtml(basePath);
   const ticker = input.kind === "published" ? renderTicker(input.episode) : "";
-  const main = input.kind === "published" ? renderPublishedMain(input.episode, text) : renderEmptyMain(text);
+  const main =
+    input.kind === "published"
+      ? renderPublishedMain(input.episode, text)
+      : input.kind === "not-found"
+        ? renderNotFoundMain(text)
+        : renderEmptyMain(text);
   const playerBar = input.kind === "published" ? renderPlayerBar(text, input.audioSrc ?? `${basePath}/episode.mp3`) : "";
   const listed = published ? text.listedEpisodes : [];
   const footer = renderFooter(text.footerLines);

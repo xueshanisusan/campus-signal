@@ -196,6 +196,58 @@ Manual comparison of the served page against the design source `campus-signal/in
 
 Checked by: ____  Date: ____  Browser and device: ____
 
+## Static site and Cloudflare Pages deploy
+
+Production is planned as a static site on Cloudflare Pages, which serves files and runs no process. `npm run build-static` (runs `scripts/build-static-site.ts`) turns the published files into a deployable directory. It reads the data directory only, makes no network, LLM or TTS call, and needs no `piper`, `ffmpeg` or credentials. `npm start` stays as the local preview server.
+
+Environment variables for the builder (set them in the shell; the builder does not read `.env`):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BRIEFING_DATA_DIR` | `./data` | Directory the Pipeline publishes into. Read only. |
+| `SITE_OUT_DIR` | `./dist` | Directory the static site is written to. This is the directory to upload. `dist/` is git-ignored. |
+| `BASE_PATH` | empty | URL path prefix, same pattern as the web player. Leave empty when the site is served from the host root. |
+
+The builder writes into a temporary sibling directory and replaces `SITE_OUT_DIR` only after every check passes (file size, file count, links). A failed build leaves the previous directory in place. It prints the largest file, the file count and, as its last line, `digest=<hex>`. The digest covers file paths and bytes, so two builds from unchanged input print the same value. Do not run two `build-static` commands at the same time: the builder takes no lock.
+
+Episode pages live at `/episodes/<id>/`, with `episode.json` and `episode.mp3` beside each page. `/episode.mp3` at the site root is always the default episode's audio, which is the URL a phone line would `<Play>`.
+
+### Ordered steps
+
+1. Run the Pipeline: `npm run build-briefing`. If the outcome is `unchanged` or `no-briefing`, stop. No deploy is needed.
+2. Run `npm run build-static` and note the printed `digest=<hex>`.
+3. If the digest equals the digest of the last deploy, stop. Otherwise run the deploy command with `SITE_OUT_DIR` (default `./dist`) as its only content argument.
+
+The deploy command, the place where the last deployed digest is stored and the deploy cadence are not decided (see below). Keep any credential in an environment variable, never in a file in the repository.
+
+### Data must reach the builder host
+
+The builder only sees files in its own data directory. The published `data/episode.json`, `data/episode.mp3` and `data/episodes/` must be on the host that runs `npm run build-static`. If the Pipeline runs on one host and the builder on another, copy those files across before the builder starts. The latest pair (`data/episode.json`, `data/episode.mp3`) is git-ignored, so a build from a git checkout sees only the committed archive. In that case the default episode is the newest approved archive episode.
+
+### Open decisions (owner)
+
+These are not decided, and nothing in this section depends on a particular answer:
+
+- **Deploy form (Open Question 2): to be decided by the owner.** Either direct upload from the Pipeline host, which would use `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the environment and needs a `tech.md` line before any new dependency, or a git-connected Cloudflare build from committed files, which needs a commit and push after each changed build.
+- **Pages project name and custom domain (Open Question 4):** open. The project name setting and the public host name are filled in here once chosen.
+- **Deploy cadence (Open Question 3):** open. The product target is a new story audible within 30 minutes.
+- **Phone line (Open Question 1) and web fallback (Open Question 5):** open. No telephony code exists yet.
+- **Old `/?episode=<id>` links (Open Question 6):** open. A static host cannot route by query string, so such links open the default page.
+
+### Manual smoke test (after each first deploy and any header change)
+
+Run against the deployed URL:
+
+1. The page loads and shows the transcript and the Transmission Log.
+2. Send one range request: `curl -sI -H "Range: bytes=0-99" <site>/episode.mp3`. The target is status 206 with a `Content-Range` header. Cloudflare's Serving Pages documentation says Pages answers range requests with 200 (design question D1). If you see 200, record it here and treat it as open. Do not change the site to hide it.
+3. Open an unknown episode path such as `<site>/episodes/1999-01-01/`. It must return status 404 with the "not found" page, not the player.
+4. On a phone browser, play the audio and seek forward and back.
+5. Check that the response headers include `Content-Type: audio/mpeg` for the MP3 and `Referrer-Policy: no-referrer`.
+
+### Listen check before the first Seed deploy
+
+Tests never call Seed, so before the first deploy of a Seed-voiced episode, play the whole `episode.mp3` and compare it with the script in `episode.json`. The spoken words must match the script, and no style direction may be read aloud. Also confirm the voice stays audible over loud background noise. Repeat after each Seed build that changes the voice settings.
+
 ## Agent hooks
 
 Two Kiro hooks are committed in `.kiro/hooks/`:

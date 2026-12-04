@@ -2,10 +2,10 @@ import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { EPISODE_MP3_FILE } from '../../publish/publish.js';
 import { ARCHIVE_DIR } from '../../publish/archive-index.js';
-import { findListedEpisode, loadListedEpisodes } from '../episode-loader.js';
+import { findListedEpisode, loadDefaultEpisode, loadListedEpisodes } from '../episode-loader.js';
 import { parseRange } from '../range.js';
 import { fileEtag, matchesIfNoneMatch } from './etag.js';
-import { singleQueryValue } from './query.js';
+import { selectedEpisodeParam } from './query.js';
 import { archiveLogOf, episodeNotFound, jsonResult, withArchiveLog, type ArchiveLog, type RouteContext, type RouteResult } from './route-types.js';
 
 /**
@@ -13,13 +13,16 @@ import { archiveLogOf, episodeNotFound, jsonResult, withArchiveLog, type Archive
  * file handle; the file is streamed and never read whole into memory.
  */
 export async function episodeMp3(ctx: RouteContext): Promise<RouteResult> {
-  const param = singleQueryValue(ctx.url, 'episode');
+  const param = selectedEpisodeParam(ctx);
   if (param.kind === 'invalid') return episodeNotFound(ctx);
 
   let mp3Path = join(ctx.dataDir, EPISODE_MP3_FILE);
   let matchedId: string | undefined;
   let archiveLog: ArchiveLog | undefined;
-  if (param.kind === 'value') {
+  if (param.kind === 'absent') {
+    const loaded = loadDefaultEpisode(ctx.dataDir, loadListedEpisodes(ctx.dataDir).episodes);
+    if (loaded.ok) mp3Path = loaded.value.mp3Path;
+  } else if (param.kind === 'value') {
     const listed = loadListedEpisodes(ctx.dataDir);
     archiveLog = archiveLogOf(listed);
     const match = findListedEpisode(listed.episodes, param.value);

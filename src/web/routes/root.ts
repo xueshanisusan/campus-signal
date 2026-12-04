@@ -1,12 +1,12 @@
-import { formatTransmissionLogNote } from '../../config/index.js';
-import { findListedEpisode, loadEpisode, loadListedEpisodes } from '../episode-loader.js';
-import { renderPage, type ArchiveEntryView, type PageText, type RenderInput } from '../render.js';
-import { singleQueryValue } from './query.js';
+import { findListedEpisode, loadDefaultEpisode, loadListedEpisodes } from '../episode-loader.js';
+import { buildPageText } from '../page-text.js';
+import { renderPage, type ArchiveEntryView, type RenderInput } from '../render.js';
+import { selectedEpisodeParam } from './query.js';
 import { archiveLogOf, episodeNotFound, withArchiveLog, type RouteContext, type RouteLoadError, type RouteResult } from './route-types.js';
 
 /** GET/HEAD /: the Web_Player page. Load failures serve the empty page with 200. */
 export function root(ctx: RouteContext): RouteResult {
-  const param = singleQueryValue(ctx.url, 'episode');
+  const param = selectedEpisodeParam(ctx);
   if (param.kind === 'invalid') return episodeNotFound(ctx);
 
   const basePath = ctx.basePath ?? '';
@@ -22,13 +22,17 @@ export function root(ctx: RouteContext): RouteResult {
     input = {
       kind: 'published',
       episode: match.episode,
-      audioSrc: `${basePath}/episode.mp3?episode=${encodeURIComponent(match.id)}`,
+      audioSrc:
+        ctx.pathEpisodeId !== undefined
+          ? `${basePath}/episodes/${match.id}/episode.mp3`
+          : `${basePath}/episode.mp3?episode=${encodeURIComponent(match.id)}`,
     };
   } else {
-    const loaded = loadEpisode(ctx.dataDir);
+    const loaded = loadDefaultEpisode(ctx.dataDir, listed.episodes);
     if (loaded.ok) {
       // The Default_Episode is the selected entry when a Listed_Episode shares its id.
-      selectedId = listed.episodes.find((e) => e.id === loaded.value.episode.generatedFor)?.id;
+      selectedId =
+        loaded.value.fallbackId ?? listed.episodes.find((e) => e.id === loaded.value.episode.generatedFor)?.id;
       input = { kind: 'published', episode: loaded.value.episode, audioSrc: `${basePath}/episode.mp3` };
     } else {
       input = { kind: 'empty' };
@@ -54,24 +58,7 @@ export function root(ctx: RouteContext): RouteResult {
     listedViews = views;
   }
 
-  const text: PageText = {
-    basePath,
-    brand: ctx.config.brand,
-    pageTitle: ctx.config.brand.title,
-    emptyStateMessage: ctx.config.emptyStateMessage,
-    audioLabel: ctx.config.audioLabel,
-    extraSections: ctx.config.extraSections,
-    navLinks: ctx.config.navLinks,
-    team: ctx.config.team,
-    teamNote: ctx.config.teamNote,
-    joinPanelText: ctx.config.joinPanelText,
-    heroTags: ctx.config.heroTags,
-    whyListen: ctx.config.whyListen,
-    bunker: ctx.config.bunker,
-    footerLines: ctx.config.footerLines,
-    listedEpisodes: listedViews,
-    transmissionLogNote: formatTransmissionLogNote(listedViews.length),
-  };
+  const text = buildPageText(ctx.config, basePath, listedViews);
   const html = renderPage(input, text);
   const result: RouteResult = {
     status: 200,

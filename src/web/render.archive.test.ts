@@ -48,7 +48,7 @@ function textWith(listedEpisodes: readonly ArchiveEntryView[], frequencyLabel: s
       (l) => l !== "",
     ),
     listedEpisodes,
-    transmissionLogNote: formatTransmissionLogNote(listedEpisodes.length),
+    transmissionLogNote: formatTransmissionLogNote(listedEpisodes.length), notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
   };
 }
 
@@ -332,7 +332,7 @@ describe("player bar and document order (21.8, 21.12)", () => {
   });
 
   it("renders the log links as native links, no button, data-src or .wav (10.2)", () => {
-    expect(full).toContain('href="/?episode=2026-01-03"');
+    expect(full).toContain('href="/episodes/2026-01-03/"');
     expect(full).not.toMatch(/data-src|\.wav|<button/);
   });
 });

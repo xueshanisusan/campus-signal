@@ -17,7 +17,7 @@ const PAGE_TEXT: PageText = {
   teamNote: WEB_CONFIG.teamNote,
   joinPanelText: WEB_CONFIG.joinPanelText,
   listedEpisodes: [],
-  transmissionLogNote: "",
+  transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 };
 
 // Strings biased toward markup characters, headings and literal script tags.

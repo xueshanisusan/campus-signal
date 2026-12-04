@@ -23,8 +23,13 @@ const ALLOWED_ARCHIVE_INDEX_TYPES = new Set([
   'ArchiveOrigin',
   'ArchiveStatus',
 ]);
-/** Pure string serializer (no I/O). Allowed in test files only, to build fixture index files. */
+/** Pure string serializer (no I/O). Allowed in test files, to build fixture index files. */
 const TEST_ONLY_ARCHIVE_INDEX_ITEMS = new Set(['serializeArchiveIndex']);
+/**
+ * The static-site planner is the one non-test web file that may import the pure serializer: it builds the
+ * text of `episodes/index.json` in memory and performs no I/O itself (cloudflare-pages-static-deploy design, plan step 4).
+ */
+const SERIALIZER_PLANNER_FILE = join(WEB_DIR, 'site', 'plan.ts');
 const ALLOWED_PUBLISH_CONSTANTS = new Set(['EPISODE_MP3_FILE', 'EPISODE_JSON_FILE']);
 
 interface ImportRef {
@@ -145,10 +150,11 @@ describe('web import boundary', () => {
         if (target === join(PUBLISH_DIR, 'archive-index') && !ref.dynamic) {
           const names = namedImports(ref.clause);
           const isTest = file.endsWith('.test.ts');
+          const mayUseSerializer = isTest || file === SERIALIZER_PLANNER_FILE;
           const ok = (n: string): boolean =>
             ALLOWED_ARCHIVE_INDEX_ITEMS.has(n) ||
             ALLOWED_ARCHIVE_INDEX_TYPES.has(n) ||
-            (isTest && TEST_ONLY_ARCHIVE_INDEX_ITEMS.has(n));
+            (mayUseSerializer && TEST_ONLY_ARCHIVE_INDEX_ITEMS.has(n));
           if (names !== null && names.length > 0 && names.every(ok)) continue;
         }
         if (target === join(PUBLISH_DIR, 'publish') && !ref.dynamic) {
@@ -256,9 +262,9 @@ describe('web import boundary', () => {
     expect(violations).toEqual([]);
   });
 
-  it('non-test web files never import serializeArchiveIndex', () => {
+  it('non-test web files other than the static-site planner never import serializeArchiveIndex', () => {
     const violations: string[] = [];
-    for (const file of webFiles.filter((f) => !f.endsWith('.test.ts'))) {
+    for (const file of webFiles.filter((f) => !f.endsWith('.test.ts') && f !== SERIALIZER_PLANNER_FILE)) {
       for (const ref of extractImports(file)) {
         if ((namedImports(ref.clause) ?? []).includes('serializeArchiveIndex')) violations.push(rel(file));
       }

@@ -14,7 +14,7 @@ const TEXT = {
   teamNote: WEB_CONFIG.teamNote,
   joinPanelText: WEB_CONFIG.joinPanelText,
   listedEpisodes: [],
-  transmissionLogNote: "",
+  transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 };
 
 const EPISODE: EpisodeJson = {

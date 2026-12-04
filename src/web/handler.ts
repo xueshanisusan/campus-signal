@@ -35,6 +35,18 @@ const ROUTES: ReadonlyMap<string, RouteFn> = new Map<string, RouteFn>([
   ['/player.js', asset('/player.js')],
 ]);
 
+/** `/episodes/<YYYY-MM-DD>/` with an optional `episode.json` or `episode.mp3` leaf. */
+const EPISODE_PATH = /^\/episodes\/(\d{4}-\d{2}-\d{2})\/(episode\.json|episode\.mp3)?$/;
+
+function matchEpisodePath(pathname: string | null): { id: string; route: RouteFn } | null {
+  if (pathname === null) return null;
+  const m = EPISODE_PATH.exec(pathname);
+  if (m === null || m[1] === undefined) return null;
+  const leaf = m[2];
+  const route = leaf === 'episode.json' ? episodeJson : leaf === 'episode.mp3' ? episodeMp3 : root;
+  return { id: m[1], route };
+}
+
 function parseUrl(url: string | undefined): URL | null {
   try {
     return new URL(url ?? '/', 'http://x');
@@ -67,8 +79,9 @@ export function createRequestHandler(
     const method = (req.method ?? 'GET').toUpperCase();
     const parsedUrl = parseUrl(req.url);
     const pathname = parsedUrl === null ? null : stripBasePath(parsedUrl.pathname, basePath);
-    const routeFn = pathname === null ? undefined : ROUTES.get(pathname);
-    const route = routeFn !== undefined && pathname !== null ? pathname : 'other';
+    const episodePath = matchEpisodePath(pathname);
+    const routeFn = episodePath?.route ?? (pathname === null ? undefined : ROUTES.get(pathname));
+    const route = episodePath !== null ? '/episodes' : routeFn !== undefined && pathname !== null ? pathname : 'other';
 
     let bytesSent = 0;
     let status = 0;
@@ -111,6 +124,7 @@ export function createRequestHandler(
         basePath,
         url: parsedUrl ?? new URL('http://x/'),
         signal: abort.signal,
+        ...(episodePath !== null ? { pathEpisodeId: episodePath.id } : {}),
       };
       if (routeFn === undefined) return notFound(ctx);
       if (method !== 'GET' && method !== 'HEAD') return methodNotAllowed();

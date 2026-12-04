@@ -135,7 +135,7 @@ describe("page weight with Listed_Episodes", () => {
       teamNote: WEB_CONFIG.teamNote,
       joinPanelText: WEB_CONFIG.joinPanelText,
       listedEpisodes,
-      transmissionLogNote: formatTransmissionLogNote(5),
+      transmissionLogNote: formatTransmissionLogNote(5), notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
     };
     const html = renderPage({ kind: "published", episode }, text);
     expect(html).toContain("2026-11-20");

@@ -24,7 +24,7 @@ const textWith = (listedEpisodes: readonly ArchiveEntryView[]): PageText => ({
   teamNote: WEB_CONFIG.teamNote,
   joinPanelText: WEB_CONFIG.joinPanelText,
   listedEpisodes,
-  transmissionLogNote: "note",
+  transmissionLogNote: "note", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 });
 
 const dateArb = fc
@@ -57,7 +57,7 @@ describe("Page_Renderer Transmission_Log", () => {
     fc.assert(
       fc.property(viewsArb, (views) => {
         const html = renderPage({ kind: "published", episode: EPISODE }, textWith(views));
-        const expected = views.slice(0, ARCHIVE_LIST_SIZE).map((v) => `/?episode=${v.id}`);
+        const expected = views.slice(0, ARCHIVE_LIST_SIZE).map((v) => `/episodes/${v.id}/`);
 
         expect(html.split('class="log-entry"').length - 1).toBe(Math.min(ARCHIVE_LIST_SIZE, views.length));
         expect(hrefsOf(html)).toEqual(expected);
@@ -92,7 +92,7 @@ describe("Page_Renderer Transmission_Log selection marking", () => {
         links.forEach((attrs, i) => {
           const isCurrent = attrs.includes('aria-current="true"');
           expect(isCurrent).toBe(i === selectedIndex);
-          expect(attrs).toContain(`href="/?episode=${shown[i]?.id ?? ""}"`);
+          expect(attrs).toContain(`href="/episodes/${shown[i]?.id ?? ""}/"`);
         });
       }),
       { numRuns: PROPERTY_TEST_RUNS },

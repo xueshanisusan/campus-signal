@@ -412,9 +412,27 @@
   var LOADED_TEXT = 'Loaded episode';
   var HERO_PLAY_TEXT = 'Play';
   var HERO_PAUSE_TEXT = 'Pause';
-  var EPISODE_JSON_PATH = '/episode.json?episode=';
-  var EPISODE_MP3_PATH = '/episode.mp3?episode=';
-  var PAGE_PATH = '/?episode=';
+  /** Mount prefix from data-base-path on the audio element; '' when the site is at the root. */
+  var basePath = '';
+  var EPISODE_ID_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+  var EPISODE_PATH_PATTERN = /\/episodes\/(\d{4}-\d{2}-\d{2})(?:\/|$|[?#])/;
+
+  function isEpisodeId(id) {
+    return typeof id === 'string' && EPISODE_ID_PATTERN.test(id);
+  }
+
+  /** Page path of one episode: <base>/episodes/<id>/ */
+  function episodePagePath(id) {
+    return basePath + '/episodes/' + id + '/';
+  }
+
+  function episodeJsonPath(id) {
+    return episodePagePath(id) + 'episode.json';
+  }
+
+  function episodeMp3Path(id) {
+    return episodePagePath(id) + 'episode.mp3';
+  }
 
   function knobAngleForSelection(count, selectedIndex) {
     if (typeof count !== 'number' || Math.floor(count) !== count || count <= 0) return KNOB_START_DEGREES;
@@ -426,13 +444,8 @@
   }
 
   function idFromHref(href) {
-    var match = /[?&]episode=([^&#]*)/.exec(String(href || ''));
-    if (!match) return '';
-    try {
-      return decodeURIComponent(match[1]);
-    } catch (error) {
-      return '';
-    }
+    var match = EPISODE_PATH_PATTERN.exec(String(href || ''));
+    return match ? match[1] : '';
   }
 
   function allOf(selector) {
@@ -477,7 +490,7 @@
   }
 
   function applyEpisode(id, data) {
-    audio.src = EPISODE_MP3_PATH + encodeURIComponent(id);
+    audio.src = episodeMp3Path(id);
 
     var transcript = document.getElementById('transcript');
     if (transcript) {
@@ -525,7 +538,7 @@
 
   function navigateNormally(id) {
     try {
-      window.location.assign(PAGE_PATH + encodeURIComponent(id));
+      if (isEpisodeId(id)) window.location.assign(episodePagePath(id));
     } catch (error) { /* nothing more to do */ }
   }
 
@@ -538,7 +551,7 @@
     };
     var request;
     try {
-      request = window.fetch(EPISODE_JSON_PATH + encodeURIComponent(id), {
+      request = window.fetch(episodeJsonPath(id), {
         method: 'GET',
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
@@ -555,7 +568,7 @@
       if (!isEpisodeData(data)) throw new Error('episode data invalid');
       applyEpisode(id, data);
       if (push && window.history && typeof window.history.pushState === 'function') {
-        window.history.pushState({ episode: id }, '', PAGE_PATH + encodeURIComponent(id));
+        window.history.pushState({ episode: id }, '', episodePagePath(id));
       }
       announce(LOADED_TEXT + ' ' + data.generatedFor);
       if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
@@ -599,7 +612,7 @@
     var mark = closestOf(target, '[data-episode-id]');
     if (mark) {
       var markId = mark.getAttribute('data-episode-id');
-      if (!markId) return;
+      if (!isEpisodeId(markId)) return;
       event.preventDefault();
       switchEpisode(markId, true, true, null);
       return;
@@ -613,7 +626,7 @@
   }
 
   function onPopState() {
-    var id = idFromHref(window.location && window.location.search);
+    var id = idFromHref(window.location && window.location.pathname);
     if (id === '' || episodeIds.indexOf(id) < 0 || typeof window.fetch !== 'function') {
       try {
         window.location.reload();
@@ -646,10 +659,7 @@
 
   function setupEpisodes() {
     // The server puts the mount prefix on the audio element when the site is not at the root.
-    var basePath = audio.getAttribute('data-base-path') || '';
-    EPISODE_JSON_PATH = basePath + EPISODE_JSON_PATH;
-    EPISODE_MP3_PATH = basePath + EPISODE_MP3_PATH;
-    PAGE_PATH = basePath + PAGE_PATH;
+    basePath = audio.getAttribute('data-base-path') || '';
     var links = allOf('.log-link');
     for (var i = 0; i < links.length; i += 1) {
       var id = idFromHref(links[i].getAttribute('href'));

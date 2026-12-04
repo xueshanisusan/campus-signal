@@ -441,7 +441,7 @@ interface ArchiveHarness {
   fetch: ReturnType<typeof vi.fn>;
   pushState: ReturnType<typeof vi.fn>;
   assign: ReturnType<typeof vi.fn>;
-  location: { search: string };
+  location: { pathname: string };
   popstate: () => void;
   click: (target: ArchEl, extra?: Record<string, unknown>) => { preventDefault: ReturnType<typeof vi.fn> };
   current: () => string[];
@@ -449,7 +449,7 @@ interface ArchiveHarness {
 
 function loadArchive(
   responder: (url: string) => Promise<unknown> = (url) => {
-    const id = decodeURIComponent(url.split('episode=')[1] ?? '');
+    const id = /\/episodes\/(\d{4}-\d{2}-\d{2})\//.exec(url)?.[1] ?? '';
     return Promise.resolve({ ok: true, json: () => Promise.resolve(episodeData(id)) });
   },
 ): ArchiveHarness {
@@ -457,7 +457,7 @@ function loadArchive(
   const audio = new StubAudio();
   audio.id = 'episode-audio';
   audio.setAttribute('controls', '');
-  audio.setAttribute('src', `/episode.mp3?episode=${IDS[0]}`);
+  audio.setAttribute('src', `/episodes/${IDS[0]}/episode.mp3`);
   const player = new ArchEl('div');
   player.id = 'player';
   player.appendChild(audio);
@@ -466,7 +466,7 @@ function loadArchive(
     const a = new ArchEl('a');
     a.className = 'log-link';
     a.selectors = ['.log-link'];
-    a.setAttribute('href', `/?episode=${id}`);
+    a.setAttribute('href', `/episodes/${id}/`);
     if (i === 0) a.setAttribute('aria-current', 'true');
     return a;
   });
@@ -514,7 +514,7 @@ function loadArchive(
   });
 
   const popListeners: Listener[] = [];
-  const location = { search: `?episode=${IDS[0]}` };
+  const location = { pathname: `/episodes/${IDS[0]}/` };
   const assign = vi.fn();
   const pushState = vi.fn();
   const fetchFn = vi.fn((url: string) => responder(url));
@@ -529,8 +529,8 @@ function loadArchive(
     fetch: fetchFn,
     history: { pushState },
     location: {
-      get search(): string {
-        return location.search;
+      get pathname(): string {
+        return location.pathname;
       },
       assign,
       reload: vi.fn(),
@@ -597,11 +597,11 @@ describe('player.js episode switching', () => {
     await settle();
 
     expect(h.fetch).toHaveBeenCalledTimes(1);
-    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episode.json?episode=2026-01-02');
+    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episodes/2026-01-02/episode.json');
     expect((h.fetch.mock.calls[0]?.[1] as { method: string }).method).toBe('GET');
-    expect((h.audio as unknown as { src: string }).src).toBe('/episode.mp3?episode=2026-01-02');
-    expect(h.current()).toEqual(['/?episode=2026-01-02']);
-    expect(h.pushState).toHaveBeenCalledWith({ episode: '2026-01-02' }, '', '/?episode=2026-01-02');
+    expect((h.audio as unknown as { src: string }).src).toBe('/episodes/2026-01-02/episode.mp3');
+    expect(h.current()).toEqual(['/episodes/2026-01-02/']);
+    expect(h.pushState).toHaveBeenCalledWith({ episode: '2026-01-02' }, '', '/episodes/2026-01-02/');
     expect(h.audio.play).toHaveBeenCalledTimes(1);
     expect(h.assign).not.toHaveBeenCalled();
     expect(h.facts.textContent.endsWith('2026-01-02')).toBe(true);
@@ -612,8 +612,8 @@ describe('player.js episode switching', () => {
     const h = loadArchive();
     h.click(h.lamps[2] as ArchEl);
     await settle();
-    expect(h.current()).toEqual(['/?episode=2026-01-01']);
-    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episode.json?episode=2026-01-01');
+    expect(h.current()).toEqual(['/episodes/2026-01-01/']);
+    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episodes/2026-01-01/episode.json');
   });
 
   it('syncs the page on back and forward without pushing history or starting playback', async () => {
@@ -623,16 +623,16 @@ describe('player.js episode switching', () => {
     expect(h.pushState).toHaveBeenCalledTimes(1);
     h.audio.play.mockClear();
 
-    h.location.search = `?episode=${IDS[0]}`;
+    h.location.pathname = `/episodes/${IDS[0]}/`;
     h.popstate();
     await settle();
-    expect(h.current()).toEqual([`/?episode=${IDS[0]}`]);
+    expect(h.current()).toEqual([`/episodes/${IDS[0]}/`]);
     expect(h.facts.textContent.endsWith(IDS[0] as string)).toBe(true);
 
-    h.location.search = `?episode=${IDS[1]}`;
+    h.location.pathname = `/episodes/${IDS[1]}/`;
     h.popstate();
     await settle();
-    expect(h.current()).toEqual([`/?episode=${IDS[1]}`]);
+    expect(h.current()).toEqual([`/episodes/${IDS[1]}/`]);
     expect(h.pushState).toHaveBeenCalledTimes(1);
     expect(h.audio.play).not.toHaveBeenCalled();
   });
@@ -656,7 +656,7 @@ describe('player.js episode switching', () => {
   it('writes episode text with textContent only, never innerHTML', async () => {
     const hostile = '<img src=x onerror=alert(1)>';
     const h = loadArchive((url) => {
-      const id = decodeURIComponent(url.split('episode=')[1] ?? '');
+      const id = /\/episodes\/(\d{4}-\d{2}-\d{2})\//.exec(url)?.[1] ?? '';
       return Promise.resolve({ ok: true, json: () => Promise.resolve(episodeData(id, hostile)) });
     });
     h.click(h.links[1] as ArchEl);
@@ -680,10 +680,10 @@ describe('player.js episode switching', () => {
     const h = loadArchive(responder);
     h.click(h.links[1] as ArchEl);
     await settle();
-    expect(h.assign).toHaveBeenCalledWith('/?episode=2026-01-02');
+    expect(h.assign).toHaveBeenCalledWith('/episodes/2026-01-02/');
     expect(h.pushState).not.toHaveBeenCalled();
     expect(h.audio.play).not.toHaveBeenCalled();
-    expect(h.current()).toEqual([`/?episode=${IDS[0]}`]);
+    expect(h.current()).toEqual([`/episodes/${IDS[0]}/`]);
   });
 
   it('falls back to navigation when fetch throws synchronously', async () => {
@@ -692,7 +692,7 @@ describe('player.js episode switching', () => {
     });
     h.click(h.links[1] as ArchEl);
     await settle();
-    expect(h.assign).toHaveBeenCalledWith('/?episode=2026-01-02');
+    expect(h.assign).toHaveBeenCalledWith('/episodes/2026-01-02/');
   });
 
   it('does not autoplay on load, and uses the single existing <audio> for every switch', async () => {
@@ -703,7 +703,7 @@ describe('player.js episode switching', () => {
     h.click(h.links[2] as ArchEl);
     await settle();
     expect(h.created).not.toContain('audio');
-    expect((h.audio as unknown as { src: string }).src).toBe('/episode.mp3?episode=2026-01-01');
+    expect((h.audio as unknown as { src: string }).src).toBe('/episodes/2026-01-01/episode.mp3');
   });
 
   it.each([

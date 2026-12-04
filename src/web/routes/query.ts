@@ -1,3 +1,5 @@
+import type { RouteContext } from './route-types.js';
+
 /** Outcome of reading one query parameter that must appear at most once. */
 export type SingleQueryValue =
   | { kind: 'absent' }
@@ -14,4 +16,10 @@ export function singleQueryValue(url: URL, name: string): SingleQueryValue {
   const only = all[0];
   if (all.length > 1 || only === undefined || only === '') return { kind: 'invalid' };
   return { kind: 'value', value: only };
+}
+
+/** The episode a request selects: the path id when present (it wins), else the `episode` query value. */
+export function selectedEpisodeParam(ctx: RouteContext): SingleQueryValue {
+  if (ctx.pathEpisodeId !== undefined) return { kind: 'value', value: ctx.pathEpisodeId };
+  return singleQueryValue(ctx.url, 'episode');
 }

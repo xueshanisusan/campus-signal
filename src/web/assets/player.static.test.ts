@@ -21,7 +21,7 @@ const TEXT = {
   teamNote: WEB_CONFIG.teamNote,
   joinPanelText: WEB_CONFIG.joinPanelText,
   listedEpisodes: [],
-  transmissionLogNote: "",
+  transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 };
 
 const EPISODE: EpisodeJson = {
@@ -55,11 +55,13 @@ describe("player.js static scan (5.5, 7.9, 7.11)", () => {
     expect(code).not.toContain(needle);
   });
 
-  it("makes only same-origin GET requests to /episode.json?episode= (amended 11.2)", () => {
+  it("makes only same-origin GET requests to /episodes/<id>/episode.json (amended 11.2)", () => {
     const calls = code.match(/fetch\(/g) ?? [];
     expect(calls).toHaveLength(1);
-    expect(code).toContain("window.fetch(EPISODE_JSON_PATH");
-    expect(code).toContain("var EPISODE_JSON_PATH = '/episode.json?episode='");
+    expect(code).toContain("window.fetch(episodeJsonPath(id)");
+    expect(code).toContain("function episodeJsonPath(id)");
+    expect(code).toContain("'/episodes/' + id + '/'");
+    expect(code).not.toContain("episode=");
   });
 
   it("has no Join_Panel reference and no submit listener", () => {

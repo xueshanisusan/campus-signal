@@ -140,7 +140,7 @@ describe("rendered page order", () => {
       bunker: WEB_CONFIG.bunker,
       footerLines: WEB_CONFIG.footerLines,
       listedEpisodes: entries,
-      transmissionLogNote: "note",
+      transmissionLogNote: "note", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
     };
     const html = renderPage({ kind: "published", episode }, text);
     const transcript = html.indexOf('id="transcript"');

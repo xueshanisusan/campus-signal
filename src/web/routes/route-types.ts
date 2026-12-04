@@ -57,6 +57,8 @@ export type RouteContext = {
   url: URL;
   /** Set when the client aborts; routes streaming a body should stop. */
   signal?: AbortSignal;
+  /** Id captured from a `/episodes/<id>/...` path. Matches `YYYY-MM-DD` only; still compared to the index by string equality. */
+  pathEpisodeId?: string;
 };
 
 /** 404 for an `episode` value that is invalid, unmatched or not approved. */

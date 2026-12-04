@@ -71,7 +71,7 @@ const textArb: fc.Arbitrary<PageText> = fc.record({
   teamNote: fc.constant(WEB_CONFIG.teamNote),
   joinPanelText: fc.constant(WEB_CONFIG.joinPanelText),
   listedEpisodes: fc.constant([]),
-  transmissionLogNote: fc.constant(""),
+  transmissionLogNote: fc.constant(""), notFoundMessage: fc.constant(WEB_CONFIG.notFoundMessage), notFoundHomeLabel: fc.constant(WEB_CONFIG.notFoundHomeLabel),
 });
 
 /** Same shape with every hostile value replaced by a fixed benign word. */
@@ -96,7 +96,7 @@ const TITLE_TEXT: PageText = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: [],
-  navLinks: WEB_CONFIG.navLinks, team: WEB_CONFIG.team, teamNote: WEB_CONFIG.teamNote, joinPanelText: WEB_CONFIG.joinPanelText, listedEpisodes: [], transmissionLogNote: "",
+  navLinks: WEB_CONFIG.navLinks, team: WEB_CONFIG.team, teamNote: WEB_CONFIG.teamNote, joinPanelText: WEB_CONFIG.joinPanelText, listedEpisodes: [], transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 };
 const countOf = (html: string, needle: string): number => html.split(needle).length - 1;
 const countScripts = (html: string): number => (html.toLowerCase().match(/<script/g) ?? []).length;

@@ -4,11 +4,11 @@ import { pathToFileURL } from 'node:url';
 import {
   BRIEFING_DEFAULT_DATA_DIR,
   WEB_CONFIG,
-  WEB_DEFAULT_BASE_PATH,
   WEB_DEFAULT_HOST,
   WEB_DEFAULT_PORT,
 } from '../config/index.js';
 import { createLogger, type Logger } from '../lib/log.js';
+import { parseBasePath } from './base-path.js';
 import { loadEpisode } from './episode-loader.js';
 import { createRequestHandler } from './handler.js';
 
@@ -27,13 +27,6 @@ function parsePort(raw: string | undefined): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const port = Number(raw);
   return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
-}
-
-/** '' or '/segment[/segment]' with any trailing slash removed; null when invalid. */
-function parseBasePath(raw: string | undefined): string | null {
-  if (raw === undefined || raw === '') return WEB_DEFAULT_BASE_PATH;
-  const trimmed = raw.replace(/\/+$/, '');
-  return /^(\/[A-Za-z0-9_-]+)*$/.test(trimmed) ? trimmed : null;
 }
 
 function nonEmpty(value: string | undefined, fallback: string): string {

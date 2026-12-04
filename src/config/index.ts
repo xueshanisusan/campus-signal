@@ -334,6 +334,10 @@ export type WebConfig = {
   pageTitle: string;
   /** Message shown when no briefing is published (text). */
   emptyStateMessage: string;
+  /** Message shown on the not-found page when a briefing does not exist (text). */
+  notFoundMessage: string;
+  /** Label of the link from the not-found page back to the site root (text). */
+  notFoundHomeLabel: string;
   /** Accessible label of the audio control (text). */
   audioLabel: string;
   /** Cache-Control max-age for episode JSON (seconds). */
@@ -365,6 +369,8 @@ export const WEB_CONFIG: WebConfig = {
   assetCacheMaxAgeSeconds: 3600, // seconds
   pageTitle: BRAND_TITLE,
   emptyStateMessage: "No briefing has been published yet. Check back soon.",
+  notFoundMessage: "The briefing you asked for was not found.",
+  notFoundHomeLabel: "Back to the latest briefing",
   audioLabel: `Play today's ${CAMPUS_NAME} briefing`,
   jsonCacheMaxAgeSeconds: 60, // seconds: short, since a new build can publish any time
   headerTimeoutMs: 10_000, // milliseconds
@@ -376,6 +382,30 @@ export const WEB_DEFAULT_PORT = 8787;
 
 /** Default URL path prefix the web service is mounted under (path; '' means the site root), overridden by BASE_PATH. */
 export const WEB_DEFAULT_BASE_PATH = "";
+
+/** Default directory the static site builder writes (directory path). Overridden by SITE_OUT_DIR. */
+export const SITE_DEFAULT_OUT_DIR = "./dist";
+
+/** Cloudflare Pages limit on the size of one file in a deployment (bytes; 25 MiB). */
+export const PAGES_MAX_FILE_BYTES = 26_214_400;
+
+/** Cloudflare Pages limit on the number of files in a deployment (files). */
+export const PAGES_MAX_FILE_COUNT = 20_000;
+
+/** Cloudflare Pages limit on the number of rules in the _headers file (rules). */
+export const PAGES_MAX_HEADER_RULES = 100;
+
+/** Cloudflare Pages limit on the length of one line in the _headers file (characters). */
+export const PAGES_MAX_HEADER_LINE_CHARS = 2_000;
+
+/** Upper bound on the number of rules in the _redirects file (rules); stricter than the Pages limit. */
+export const PAGES_MAX_REDIRECT_RULES = 100;
+
+/** Cache-Control max-age for archived episode audio on the static site (seconds). */
+export const SITE_ARCHIVE_AUDIO_MAX_AGE_SECONDS = 3_600;
+
+/** Cache-Control value for static files whose bytes can change between builds (header value). */
+export const SITE_REVALIDATE_CACHE_CONTROL = "max-age=0, must-revalidate";
 
 /** Default web server bind host (IPv4 address), overridden by HOST. */
 export const WEB_DEFAULT_HOST = "0.0.0.0";

@@ -40,7 +40,7 @@ const textFor = (outletName: string, tagline: string, frequencyLabel: string): P
   teamNote: WEB_CONFIG.teamNote,
   joinPanelText: WEB_CONFIG.joinPanelText,
   listedEpisodes: [],
-  transmissionLogNote: "",
+  transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
 });
 
 describe("Page_Renderer frequency label", () => {

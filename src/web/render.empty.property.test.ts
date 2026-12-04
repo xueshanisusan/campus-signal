@@ -31,7 +31,7 @@ const textArb: fc.Arbitrary<PageText> = fc.record({
   teamNote: fc.constant(WEB_CONFIG.teamNote),
   joinPanelText: fc.constant(WEB_CONFIG.joinPanelText),
   listedEpisodes: fc.constant([]),
-  transmissionLogNote: fc.constant(""),
+  transmissionLogNote: fc.constant(""), notFoundMessage: fc.constant(WEB_CONFIG.notFoundMessage), notFoundHomeLabel: fc.constant(WEB_CONFIG.notFoundHomeLabel),
 });
 
 const countOf = (html: string, needle: string): number => html.split(needle).length - 1;

@@ -13,3 +13,8 @@ data/episode.json
 data/episode.mp3
 data/.build.lock
 data/**/.*.tmp
+
+# Static site output and the builder's temp siblings (npm run build-static).
+dist/
+.dist.tmp-*
+.dist.old-*

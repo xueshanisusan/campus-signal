@@ -132,6 +132,64 @@ function loadArchiveCopy(dataDir: string, id: string): Result<EpisodeJson, strin
   return { ok: true, value: parsed.value };
 }
 
+export type DefaultEpisode = {
+  episode: EpisodeJson;
+  /** Absolute path of the MP3 to serve for this default. */
+  mp3Path: string;
+  /** Size of the MP3 in bytes (always > 0). */
+  mp3SizeBytes: number;
+  /** Absolute path of the episode.json to serve for this default. */
+  jsonPath: string;
+  /** Archive id when the default is the newest Listed_Episode; undefined for the Latest_Pair. */
+  fallbackId?: string;
+};
+
+/**
+ * The Default_Episode: the Latest_Pair when it loads, otherwise the newest Listed_Episode
+ * (`listed` is newest first), otherwise the Latest_Pair's load error (`no-episode` when the
+ * pair is simply missing). Read-only; never throws. Archive paths are built from the id of
+ * the listed entry, never from request text.
+ */
+export function loadDefaultEpisode(
+  dataDir: string,
+  listed: readonly ListedEpisode[],
+): Result<DefaultEpisode, EpisodeLoadError> {
+  const latest = loadEpisode(dataDir);
+  if (latest.ok) {
+    return {
+      ok: true,
+      value: {
+        episode: latest.value.episode,
+        mp3Path: latest.value.mp3Path,
+        mp3SizeBytes: latest.value.mp3SizeBytes,
+        jsonPath: join(dataDir, EPISODE_JSON_FILE),
+      },
+    };
+  }
+  const newest = listed[0];
+  if (newest === undefined) return latest;
+  const dir = join(dataDir, ARCHIVE_DIR, newest.id);
+  const mp3Path = join(dir, EPISODE_MP3_FILE);
+  let size: number;
+  try {
+    const st = statSync(mp3Path);
+    if (!st.isFile() || st.size === 0) return latest;
+    size = st.size;
+  } catch {
+    return latest;
+  }
+  return {
+    ok: true,
+    value: {
+      episode: newest.episode,
+      mp3Path,
+      mp3SizeBytes: size,
+      jsonPath: join(dir, EPISODE_JSON_FILE),
+      fallbackId: newest.id,
+    },
+  };
+}
+
 /** Exact string-equality lookup by id; never builds a path from `id`. */
 export function findListedEpisode(listed: readonly ListedEpisode[], id: string): ListedEpisode | undefined {
   return listed.find((e) => e.id === id);

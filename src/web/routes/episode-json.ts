@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EPISODE_JSON_FILE } from '../../publish/publish.js';
 import { ARCHIVE_DIR } from '../../publish/archive-index.js';
-import { findListedEpisode, loadEpisode, loadListedEpisodes } from '../episode-loader.js';
+import { findListedEpisode, loadDefaultEpisode, loadListedEpisodes } from '../episode-loader.js';
 import { etagOfBytes, matchesIfNoneMatch } from './etag.js';
-import { singleQueryValue } from './query.js';
+import { selectedEpisodeParam } from './query.js';
 import { archiveLogOf, episodeNotFound, jsonResult, withArchiveLog, type ArchiveLog, type RouteContext, type RouteResult } from './route-types.js';
 
 function noEpisode(ctx: RouteContext, loadError?: RouteResult['loadError']): RouteResult {
@@ -15,13 +15,23 @@ function noEpisode(ctx: RouteContext, loadError?: RouteResult['loadError']): Rou
 
 /** Serves the published episode.json bytes exactly as stored on disk. */
 export function episodeJson(ctx: RouteContext): RouteResult {
-  const param = singleQueryValue(ctx.url, 'episode');
+  const param = selectedEpisodeParam(ctx);
   if (param.kind === 'invalid') return episodeNotFound(ctx);
 
   let jsonPath = join(ctx.dataDir, EPISODE_JSON_FILE);
   let matchedId: string | undefined;
   let archiveLog: ArchiveLog | undefined;
-  if (param.kind === 'value') {
+  if (param.kind === 'absent') {
+    const loaded = loadDefaultEpisode(ctx.dataDir, loadListedEpisodes(ctx.dataDir).episodes);
+    if (!loaded.ok) {
+      const error = loaded.error;
+      return noEpisode(
+        ctx,
+        error.kind === 'invalid-field' ? { kind: error.kind, field: error.field } : { kind: error.kind },
+      );
+    }
+    jsonPath = loaded.value.jsonPath;
+  } else if (param.kind === 'value') {
     const listed = loadListedEpisodes(ctx.dataDir);
     archiveLog = archiveLogOf(listed);
     const match = findListedEpisode(listed.episodes, param.value);
@@ -35,16 +45,6 @@ export function episodeJson(ctx: RouteContext): RouteResult {
 }
 
 function serve(ctx: RouteContext, jsonPath: string): RouteResult {
-  const isDefault = jsonPath === join(ctx.dataDir, EPISODE_JSON_FILE);
-  const loaded = isDefault ? loadEpisode(ctx.dataDir) : { ok: true as const };
-  if (!loaded.ok) {
-    const error = loaded.error;
-    return noEpisode(
-      ctx,
-      error.kind === 'invalid-field' ? { kind: error.kind, field: error.field } : { kind: error.kind },
-    );
-  }
-
   let bytes: Buffer;
   try {
     bytes = readFileSync(jsonPath);

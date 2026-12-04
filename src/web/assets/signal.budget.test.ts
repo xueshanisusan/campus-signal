@@ -74,7 +74,7 @@ describe("page weight", () => {
       teamNote: WEB_CONFIG.teamNote,
       joinPanelText: WEB_CONFIG.joinPanelText,
       listedEpisodes: [],
-      transmissionLogNote: "",
+      transmissionLogNote: "", notFoundMessage: WEB_CONFIG.notFoundMessage, notFoundHomeLabel: WEB_CONFIG.notFoundHomeLabel,
     };
     const html = renderPage({ kind: "published", episode }, text);
     const total = Buffer.byteLength(html) + Buffer.byteLength(CSS) + Buffer.byteLength(JS);
