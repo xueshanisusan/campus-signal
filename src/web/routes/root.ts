@@ -9,6 +9,7 @@ export function root(ctx: RouteContext): RouteResult {
   const param = singleQueryValue(ctx.url, 'episode');
   if (param.kind === 'invalid') return episodeNotFound(ctx);
 
+  const basePath = ctx.basePath ?? '';
   const listed = loadListedEpisodes(ctx.dataDir);
   let selectedId: string | undefined;
   let input: RenderInput;
@@ -21,14 +22,14 @@ export function root(ctx: RouteContext): RouteResult {
     input = {
       kind: 'published',
       episode: match.episode,
-      audioSrc: `/episode.mp3?episode=${encodeURIComponent(match.id)}`,
+      audioSrc: `${basePath}/episode.mp3?episode=${encodeURIComponent(match.id)}`,
     };
   } else {
     const loaded = loadEpisode(ctx.dataDir);
     if (loaded.ok) {
       // The Default_Episode is the selected entry when a Listed_Episode shares its id.
       selectedId = listed.episodes.find((e) => e.id === loaded.value.episode.generatedFor)?.id;
-      input = { kind: 'published', episode: loaded.value.episode, audioSrc: '/episode.mp3' };
+      input = { kind: 'published', episode: loaded.value.episode, audioSrc: `${basePath}/episode.mp3` };
     } else {
       input = { kind: 'empty' };
       // Kind and field name only; the parse message is never reported.
@@ -54,6 +55,7 @@ export function root(ctx: RouteContext): RouteResult {
   }
 
   const text: PageText = {
+    basePath,
     brand: ctx.config.brand,
     pageTitle: ctx.config.brand.title,
     emptyStateMessage: ctx.config.emptyStateMessage,

@@ -51,6 +51,8 @@ export type RouteContext = {
   headers: IncomingHttpHeaders;
   dataDir: string;
   config: WebConfig;
+  /** Mount prefix to put in front of emitted URLs; '' or unset means the site root. */
+  basePath?: string;
   /** Request URL, parsed once in the handler. Routes read `searchParams` only. */
   url: URL;
   /** Set when the client aborts; routes streaming a body should stop. */

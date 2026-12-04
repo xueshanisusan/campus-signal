@@ -374,6 +374,9 @@ export const WEB_CONFIG: WebConfig = {
 /** Default web server port (number, 1-65535), overridden by PORT. */
 export const WEB_DEFAULT_PORT = 8787;
 
+/** Default URL path prefix the web service is mounted under (path; '' means the site root), overridden by BASE_PATH. */
+export const WEB_DEFAULT_BASE_PATH = "";
+
 /** Default web server bind host (IPv4 address), overridden by HOST. */
 export const WEB_DEFAULT_HOST = "0.0.0.0";
 

@@ -105,6 +105,7 @@ Environment variables (all optional):
 | --- | --- | --- |
 | `PORT` | `8787` | TCP port, an integer from 1 to 65535. An invalid value stops startup. |
 | `HOST` | `0.0.0.0` | Address to bind. |
+| `BASE_PATH` | empty | URL path prefix to mount the site under, such as `/campus-signal`, for a proxy or tunnel that forwards a sub-path without stripping it. |
 | `BRIEFING_DATA_DIR` | `./data` | Directory holding the published `episode.mp3` and `episode.json`. |
 
 Routes:

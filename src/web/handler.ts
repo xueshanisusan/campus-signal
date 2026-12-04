@@ -17,6 +17,8 @@ export type HandlerOptions = {
   dataDir: string;
   config: WebConfig;
   logger: Logger;
+  /** URL path prefix the service is mounted under, e.g. '/app'. '' or unset means the site root. */
+  basePath?: string;
   /** Clock for request duration, in milliseconds. Defaults to Date.now. */
   now?: () => number;
 };
@@ -41,6 +43,13 @@ function parseUrl(url: string | undefined): URL | null {
   }
 }
 
+/** The path below the mount prefix, or null when the request is outside it. */
+function stripBasePath(pathname: string, basePath: string): string | null {
+  if (basePath === '') return pathname;
+  if (pathname === basePath) return '/';
+  return pathname.startsWith(`${basePath}/`) ? pathname.slice(basePath.length) : null;
+}
+
 function bodyLength(body: Buffer | string): number {
   return typeof body === 'string' ? Buffer.byteLength(body, 'utf8') : body.length;
 }
@@ -50,13 +59,14 @@ export function createRequestHandler(
 ): (req: IncomingMessage, res: ServerResponse) => void {
   const now = options.now ?? Date.now;
   const { logger } = options;
+  const basePath = options.basePath ?? '';
 
   return (req, res) => {
     const requestId = randomUUID();
     const startedAt = now();
     const method = (req.method ?? 'GET').toUpperCase();
     const parsedUrl = parseUrl(req.url);
-    const pathname = parsedUrl === null ? null : parsedUrl.pathname;
+    const pathname = parsedUrl === null ? null : stripBasePath(parsedUrl.pathname, basePath);
     const routeFn = pathname === null ? undefined : ROUTES.get(pathname);
     const route = routeFn !== undefined && pathname !== null ? pathname : 'other';
 
@@ -98,6 +108,7 @@ export function createRequestHandler(
         headers: req.headers,
         dataDir: options.dataDir,
         config: options.config,
+        basePath,
         url: parsedUrl ?? new URL('http://x/'),
         signal: abort.signal,
       };

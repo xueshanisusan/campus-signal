@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import {
   BRIEFING_DEFAULT_DATA_DIR,
   WEB_CONFIG,
+  WEB_DEFAULT_BASE_PATH,
   WEB_DEFAULT_HOST,
   WEB_DEFAULT_PORT,
 } from '../config/index.js';
@@ -12,7 +13,7 @@ import { loadEpisode } from './episode-loader.js';
 import { createRequestHandler } from './handler.js';
 
 export type StartServerOptions = {
-  /** Environment to read PORT, HOST and BRIEFING_DATA_DIR from. Defaults to process.env. */
+  /** Environment to read PORT, HOST, BASE_PATH and BRIEFING_DATA_DIR from. Defaults to process.env. */
   env?: Readonly<Record<string, string | undefined>>;
   logger?: Logger;
   /** Called for a fatal startup error. Defaults to process.exit. */
@@ -26,6 +27,13 @@ function parsePort(raw: string | undefined): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const port = Number(raw);
   return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
+}
+
+/** '' or '/segment[/segment]' with any trailing slash removed; null when invalid. */
+function parseBasePath(raw: string | undefined): string | null {
+  if (raw === undefined || raw === '') return WEB_DEFAULT_BASE_PATH;
+  const trimmed = raw.replace(/\/+$/, '');
+  return /^(\/[A-Za-z0-9_-]+)*$/.test(trimmed) ? trimmed : null;
 }
 
 function nonEmpty(value: string | undefined, fallback: string): string {
@@ -45,15 +53,21 @@ export function startServer(options: StartServerOptions = {}): Server | null {
     exit(1);
     return null;
   }
+  const basePath = parseBasePath(env['BASE_PATH']);
+  if (basePath === null) {
+    logger.info('invalid-config', { variable: 'BASE_PATH' });
+    exit(1);
+    return null;
+  }
   const host = nonEmpty(env['HOST'], WEB_DEFAULT_HOST);
   const dataDir = resolve(nonEmpty(env['BRIEFING_DATA_DIR'], BRIEFING_DEFAULT_DATA_DIR));
 
-  const server = createServer(createRequestHandler({ dataDir, config: WEB_CONFIG, logger }));
+  const server = createServer(createRequestHandler({ dataDir, config: WEB_CONFIG, logger, basePath }));
   server.headersTimeout = WEB_CONFIG.headerTimeoutMs;
   server.timeout = WEB_CONFIG.idleTimeoutMs;
 
   server.listen(port, host, () => {
-    logger.info('web-server-started', { port, host, dataDir });
+    logger.info('web-server-started', { port, host, basePath, dataDir });
     logger.info('episode-status', { episodeAvailable: loadEpisode(dataDir).ok });
   });
 

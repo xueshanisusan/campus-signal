@@ -46,6 +46,8 @@ export type ExtraSection = {
 };
 
 export type PageText = {
+  /** Mount prefix for emitted URLs; '' or unset means the site root. */
+  basePath?: string;
   brand: Brand;
   pageTitle: string;
   emptyStateMessage: string;
@@ -165,8 +167,8 @@ function bezelOf(generatedFor: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(generatedFor) ? generatedFor.slice(8, 10) : "";
 }
 
-function renderLogEntry(e: ArchiveEntryView): string {
-  const href = `/?episode=${encodeURIComponent(e.id)}`;
+function renderLogEntry(e: ArchiveEntryView, basePath: string): string {
+  const href = `${basePath}/?episode=${encodeURIComponent(e.id)}`;
   const current = e.isSelected ? ` aria-current="true"` : "";
   const titles = e.storyTitles.map((t) => `<li>${escapeHtml(t)}</li>`).join("");
   const stories = `${e.storyCount} ${e.storyCount === 1 ? "story" : "stories"}`;
@@ -184,13 +186,13 @@ function renderLogEntry(e: ArchiveEntryView): string {
  * Transmission_Log: `<section id="episodes">`, at most ARCHIVE_LIST_SIZE entries (input is newest first).
  * Returns "" when there is no entry. The side column holds only the Join_Panel hook (filled by task 7.5).
  */
-export function renderTransmissionLog(entries: readonly ArchiveEntryView[], note: string, sideHtml: string = ""): string {
+export function renderTransmissionLog(entries: readonly ArchiveEntryView[], note: string, sideHtml: string = "", basePath: string = ""): string {
   const shown = entries.slice(0, ARCHIVE_LIST_SIZE);
   if (shown.length === 0) return "";
   return (
     `<section class="log" id="episodes"><div class="wrap"><h2>Transmission Log</h2>` +
     `<p class="log-note">${escapeHtml(note)}</p>` +
-    `<div class="log-grid"><ol class="log-list">${shown.map(renderLogEntry).join("")}</ol>` +
+    `<div class="log-grid"><ol class="log-list">${shown.map((e) => renderLogEntry(e, basePath)).join("")}</ol>` +
     `<div class="log-side" id="log-side">${sideHtml}</div></div></div></section>`
   );
 }
@@ -320,11 +322,12 @@ function renderExtraSections(sections: readonly ExtraSection[]): string {
 function renderPlayerBar(text: PageText, audioSrc: string): string {
   const label = escapeHtml(text.audioLabel);
   const src = escapeHtml(audioSrc);
+  const base = text.basePath ? ` data-base-path="${escapeHtml(text.basePath)}"` : "";
   const playerFreq = renderFrequencyLabel(text.brand.frequencyLabel, text.brand.frequencyFictionalMarker);
   return (
     `<div class="player-bar" id="player"><div class="player-inner">` +
     (playerFreq === "" ? "" : `<span class="plabel">${playerFreq}</span>`) +
-    `<audio controls id="episode-audio" preload="metadata" aria-label="${label}" src="${src}">` +
+    `<audio controls id="episode-audio" preload="metadata" aria-label="${label}" src="${src}"${base}>` +
     `<a href="${src}">${label}</a></audio></div></div>` +
     `<div class="sr-only" id="announcer" aria-live="polite"></div>`
   );
@@ -366,15 +369,17 @@ function renderEmptyMain(text: PageText): string {
 
 /** Design_Source order after the ticker: Transmission Log, Why Listen?, Broadcast Team, Bunker B-12. */
 function renderSections(text: PageText, listed: boolean): string {
-  const log = listed ? renderTransmissionLog(text.listedEpisodes, text.transmissionLogNote, renderJoinPanel(text.joinPanelText)) : "";
+  const log = listed ? renderTransmissionLog(text.listedEpisodes, text.transmissionLogNote, renderJoinPanel(text.joinPanelText), text.basePath ?? "") : "";
   return log + renderWhyListenSection(text.whyListen) + renderTeamSection(text) + renderBunkerSection(text.bunker);
 }
 
 export function renderPage(input: RenderInput, text: PageText): string {
   const published = input.kind === "published";
+  const basePath = text.basePath ?? "";
+  const assets = escapeHtml(basePath);
   const ticker = input.kind === "published" ? renderTicker(input.episode) : "";
   const main = input.kind === "published" ? renderPublishedMain(input.episode, text) : renderEmptyMain(text);
-  const playerBar = input.kind === "published" ? renderPlayerBar(text, input.audioSrc ?? "/episode.mp3") : "";
+  const playerBar = input.kind === "published" ? renderPlayerBar(text, input.audioSrc ?? `${basePath}/episode.mp3`) : "";
   const listed = published ? text.listedEpisodes : [];
   const footer = renderFooter(text.footerLines);
   // Nav targets are the section ids actually present in the page body.
@@ -383,8 +388,8 @@ export function renderPage(input: RenderInput, text: PageText): string {
     `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<title>${escapeHtml(text.pageTitle)}</title>` +
-    `<link rel="stylesheet" href="/signal.css">` +
-    (published ? `<script defer src="/player.js"></script>` : "") +
+    `<link rel="stylesheet" href="${assets}/signal.css">` +
+    (published ? `<script defer src="${assets}/player.js"></script>` : "") +
     `</head><body>` +
     renderTopbar(text.brand, nav) +
     playerBar +

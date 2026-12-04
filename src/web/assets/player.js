@@ -645,6 +645,11 @@
   }
 
   function setupEpisodes() {
+    // The server puts the mount prefix on the audio element when the site is not at the root.
+    var basePath = audio.getAttribute('data-base-path') || '';
+    EPISODE_JSON_PATH = basePath + EPISODE_JSON_PATH;
+    EPISODE_MP3_PATH = basePath + EPISODE_MP3_PATH;
+    PAGE_PATH = basePath + PAGE_PATH;
     var links = allOf('.log-link');
     for (var i = 0; i < links.length; i += 1) {
       var id = idFromHref(links[i].getAttribute('href'));
