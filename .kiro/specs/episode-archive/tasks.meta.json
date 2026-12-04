@@ -1,0 +1,376 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Add archive, backfill, brand, nav, team and join constants to `src/config/index.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358341817
+      }
+    ],
+    "1.2 Add page text constants for \"Why Listen?\", \"Bunker B-12\", hero, tags, side-column notes and footer": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358341916
+      }
+    ],
+    "1.3 Write unit tests for the new config and the audio-template scans (required: guards recorded owner decisions)": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342068
+      }
+    ],
+    "2.1 Create `src/publish/date.ts` and `src/publish/archive-index.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342192
+      }
+    ],
+    "2.2 Write property test for the archive index round trip": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342290
+      }
+    ],
+    "2.3 Write property test for index validation errors": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342387
+      }
+    ],
+    "2.4 Write property test for invalid JSON": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342498
+      }
+    ],
+    "2.5 Create `src/select/backfill-group.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342604
+      }
+    ],
+    "2.6 Write property test for grouping exclusions and cutoffs": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342688
+      }
+    ],
+    "2.7 Write property test for story capping and order": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342775
+      }
+    ],
+    "2.8 Write property test for candidate date order": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342872
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358342971
+      }
+    ],
+    "4.1 Create `src/publish/archive.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343088
+      }
+    ],
+    "4.2 Write property test for duration and story count fields": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343196
+      }
+    ],
+    "4.3 Write unit tests for the archive writer": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343283
+      }
+    ],
+    "4.4 Call `writeArchiveEntry` from `src/pipeline/run.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343380
+      }
+    ],
+    "4.5 Write pipeline tests for archiving": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343498
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343596
+      }
+    ],
+    "6.1 Extend `src/web/episode-loader.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343698
+      }
+    ],
+    "6.2 Write property test for exact-match, path-safe lookup": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343791
+      }
+    ],
+    "6.3 Add the `episode` query handling to routes": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343888
+      }
+    ],
+    "6.4 Write loader tests": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358343995
+      }
+    ],
+    "6.5 Write route tests for the `episode` query": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344092
+      }
+    ],
+    "7.1 Extend `PageText`/`RenderInput` and render the top bar and hero": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344204
+      }
+    ],
+    "7.2 Render the Transmission Log section": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344291
+      }
+    ],
+    "7.3 Write property test for Transmission_Log count and order": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344376
+      }
+    ],
+    "7.4 Write property test for exclusive selection marking": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344484
+      }
+    ],
+    "7.5 Render Team, Join panel, Why Listen, Bunker B-12, side column and footer": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344570
+      }
+    ],
+    "7.6 Write property test for escaping in Transmission_Log and Team": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344656
+      }
+    ],
+    "7.7 Write property test for Team count and initials": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344744
+      }
+    ],
+    "7.8 Render the fixed bottom player bar and data-driven lamps": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344828
+      }
+    ],
+    "7.9 Write renderer structural and content tests (required: guards recorded owner decisions)": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358344929
+      }
+    ],
+    "8.1 Update `src/web/assets/signal.css`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345034
+      }
+    ],
+    "8.2 Write stylesheet parity tests": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345141
+      }
+    ],
+    "8.3 Write fixed player bar layout tests (required: guards recorded owner decision)": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345227
+      }
+    ],
+    "9.1 Add `knobAngleForSelection` to `src/web/player/progress.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345325
+      }
+    ],
+    "9.2 Write property test for knob angle mapping": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345436
+      }
+    ],
+    "9.3 Update `src/web/assets/player.js`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345541
+      }
+    ],
+    "9.4 Extend `player.behavior.test.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345632
+      }
+    ],
+    "10. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345735
+      }
+    ],
+    "11.1 Create `scripts/backfill-archive.ts` flags, environment checks, lock and dry run": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345833
+      }
+    ],
+    "11.2 Add the confirmed generation loop to `scripts/backfill-archive.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358345964
+      }
+    ],
+    "11.3 Add `--approve` and `--reject` branches": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346059
+      }
+    ],
+    "11.4 Add the `backfill-archive` npm script and make `.gitignore` allow approved archive files": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346148
+      }
+    ],
+    "11.5 Write backfill script tests": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346270
+      }
+    ],
+    "11.6 Write a `.gitignore` test for committable archive files (required: guards recorded owner decision)": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346372
+      }
+    ],
+    "12.1 Amend the `campus-signal-frontend` spec documents": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346463
+      }
+    ],
+    "12.2 Amend the `web-player` and `briefing-pipeline` spec documents": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346550
+      }
+    ],
+    "12.3 Update `README.md`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346646
+      }
+    ],
+    "12.4 Update existing tests that contradict the amended behavior": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346742
+      }
+    ],
+    "13.1 Extend `test/web-import-boundary.test.ts`": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346840
+      }
+    ],
+    "13.2 Add a dependency and style guard test": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358346938
+      }
+    ],
+    "14. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "53fcfc9f-ad01-49ad-b065-9c626d92f5ed",
+        "chatSessionId": "sess_409d64c2-04b3-49e0-a9a4-ca95d45e559d",
+        "timestamp": 1796358347050
+      }
+    ]
+  }
+}
