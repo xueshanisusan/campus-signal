@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Behavior tests for player.js against a minimal hand-written DOM stub (no jsdom).
  * The real script source is executed through node:vm in a sandbox.
- * Requirements: 5.4, 7.1, 7.2, 7.7, 7.10, 8.2, 8.3, 8.4.
+ * Requirements: 5.4, 7.1, 7.2, 7.7, 7.10, 8.2, 8.3, 8.4, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.10.
  */
 
 const PLAYER_SOURCE = readFileSync(fileURLToPath(new URL('./player.js', import.meta.url)), 'utf8');
@@ -390,5 +390,336 @@ describe('player.js behavior', () => {
     h.observers[0]?.callback([{ isIntersecting: false }]);
     h.playButton()?.dispatch('click');
     expect(h.raf.request).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Episode switching (episode-archive, Requirements 11.3 to 11.8, 11.10)
+// ---------------------------------------------------------------------------
+
+type EventHandler = (event: unknown) => void;
+
+class ArchEl extends StubElement {
+  selectors: string[] = [];
+  focus = vi.fn();
+  innerHtmlWrites = 0;
+  get firstChild(): StubElement | null {
+    return this.children[0] ?? null;
+  }
+  set innerHTML(_value: string) {
+    this.innerHtmlWrites += 1;
+  }
+  override matches(selector?: string): boolean {
+    return selector !== undefined && this.selectors.includes(selector);
+  }
+  emit(type: string, event: unknown): void {
+    for (const fn of this.listeners.get(type) ?? []) (fn as unknown as EventHandler)(event);
+  }
+}
+
+interface EpisodeData {
+  generatedFor: string;
+  stories: Array<{ guid: string; title: string; script: string }>;
+}
+
+const IDS = ['2026-01-03', '2026-01-02', '2026-01-01'];
+
+function episodeData(id: string, title = `Title ${id}`): EpisodeData {
+  return { generatedFor: id, stories: [{ guid: `g-${id}`, title, script: `Script ${id}` }] };
+}
+
+interface ArchiveHarness {
+  audio: StubAudio;
+  links: ArchEl[];
+  lamps: ArchEl[];
+  transcript: ArchEl;
+  facts: ArchEl;
+  announcer: ArchEl;
+  tickerSet: ArchEl;
+  doc: ArchEl;
+  created: string[];
+  fetch: ReturnType<typeof vi.fn>;
+  pushState: ReturnType<typeof vi.fn>;
+  assign: ReturnType<typeof vi.fn>;
+  location: { search: string };
+  popstate: () => void;
+  click: (target: ArchEl, extra?: Record<string, unknown>) => { preventDefault: ReturnType<typeof vi.fn> };
+  current: () => string[];
+}
+
+function loadArchive(
+  responder: (url: string) => Promise<unknown> = (url) => {
+    const id = decodeURIComponent(url.split('episode=')[1] ?? '');
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(episodeData(id)) });
+  },
+): ArchiveHarness {
+  const created: string[] = [];
+  const audio = new StubAudio();
+  audio.id = 'episode-audio';
+  audio.setAttribute('controls', '');
+  audio.setAttribute('src', `/episode.mp3?episode=${IDS[0]}`);
+  const player = new ArchEl('div');
+  player.id = 'player';
+  player.appendChild(audio);
+
+  const links = IDS.map((id, i) => {
+    const a = new ArchEl('a');
+    a.className = 'log-link';
+    a.selectors = ['.log-link'];
+    a.setAttribute('href', `/?episode=${id}`);
+    if (i === 0) a.setAttribute('aria-current', 'true');
+    return a;
+  });
+  const lamps = IDS.map((id) => {
+    const l = new ArchEl('span');
+    l.selectors = ['[data-episode-id]'];
+    l.setAttribute('data-episode-id', id);
+    return l;
+  });
+  const transcript = new ArchEl('div');
+  const facts = new ArchEl('p');
+  facts.textContent = 'Briefing, 2026-01-03';
+  const announcer = new ArchEl('div');
+  const tickerSet = new ArchEl('div');
+  const knobPointer = new ArchEl('div');
+
+  const doc = new ArchEl('document');
+  const byId: Record<string, ArchEl | StubAudio> = {
+    'episode-audio': audio,
+    player,
+    transcript,
+    'episode-facts': facts,
+    announcer,
+    'knob-pointer': knobPointer,
+  };
+  const selectorMap: Record<string, StubElement[]> = {
+    '.log-link': links,
+    '.lamp[data-episode-id], .tuner-ring [data-episode-id]': lamps,
+    '.ticker-set': [tickerSet],
+  };
+  Object.assign(doc, {
+    visibilityState: 'visible',
+    body: new ArchEl('body'),
+    getElementById: (id: string): StubElement | null => byId[id] ?? null,
+    querySelector: (): StubElement => audio,
+    querySelectorAll: (selector: string): StubElement[] => selectorMap[selector] ?? [],
+    createElement: (tag: string): ArchEl => {
+      created.push(tag);
+      return new ArchEl(tag);
+    },
+    createElementNS: (_ns: string, tag: string): ArchEl => {
+      created.push(tag);
+      return new ArchEl(tag);
+    },
+  });
+
+  const popListeners: Listener[] = [];
+  const location = { search: `?episode=${IDS[0]}` };
+  const assign = vi.fn();
+  const pushState = vi.fn();
+  const fetchFn = vi.fn((url: string) => responder(url));
+  const motion = { matches: false, addEventListener: (): void => undefined };
+  const windowStub = {
+    matchMedia: (): typeof motion => motion,
+    requestAnimationFrame: (): number => 1,
+    cancelAnimationFrame: (): void => undefined,
+    IntersectionObserver: class {
+      observe(): void {}
+    },
+    fetch: fetchFn,
+    history: { pushState },
+    location: {
+      get search(): string {
+        return location.search;
+      },
+      assign,
+      reload: vi.fn(),
+    },
+    addEventListener: (type: string, fn: Listener): void => {
+      if (type === 'popstate') popListeners.push(fn);
+    },
+  };
+
+  runInNewContext(PLAYER_SOURCE, { document: doc, window: windowStub });
+
+  return {
+    audio,
+    links,
+    lamps,
+    transcript,
+    facts,
+    announcer,
+    tickerSet,
+    doc,
+    created,
+    fetch: fetchFn,
+    pushState,
+    assign,
+    location,
+    popstate: (): void => {
+      for (const fn of popListeners) fn();
+    },
+    click: (target, extra = {}) => {
+      const event = {
+        target,
+        button: 0,
+        defaultPrevented: false,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        preventDefault: vi.fn(),
+        ...extra,
+      };
+      doc.emit('click', event);
+      return event;
+    },
+    current: () => links.filter((l) => l.getAttribute('aria-current') === 'true').map((l) => l.getAttribute('href') ?? ''),
+  };
+}
+
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+};
+
+describe('player.js episode switching', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('switches in place on a plain click: loads JSON, swaps audio src, pushes history, starts playback', async () => {
+    const h = loadArchive();
+    const event = h.click(h.links[1] as ArchEl);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    await settle();
+
+    expect(h.fetch).toHaveBeenCalledTimes(1);
+    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episode.json?episode=2026-01-02');
+    expect((h.fetch.mock.calls[0]?.[1] as { method: string }).method).toBe('GET');
+    expect((h.audio as unknown as { src: string }).src).toBe('/episode.mp3?episode=2026-01-02');
+    expect(h.current()).toEqual(['/?episode=2026-01-02']);
+    expect(h.pushState).toHaveBeenCalledWith({ episode: '2026-01-02' }, '', '/?episode=2026-01-02');
+    expect(h.audio.play).toHaveBeenCalledTimes(1);
+    expect(h.assign).not.toHaveBeenCalled();
+    expect(h.facts.textContent.endsWith('2026-01-02')).toBe(true);
+    expect(h.tickerSet.children[0]?.textContent).toBe('Title 2026-01-02');
+  });
+
+  it('switches when a lamp is clicked', async () => {
+    const h = loadArchive();
+    h.click(h.lamps[2] as ArchEl);
+    await settle();
+    expect(h.current()).toEqual(['/?episode=2026-01-01']);
+    expect(h.fetch.mock.calls[0]?.[0]).toBe('/episode.json?episode=2026-01-01');
+  });
+
+  it('syncs the page on back and forward without pushing history or starting playback', async () => {
+    const h = loadArchive();
+    h.click(h.links[1] as ArchEl);
+    await settle();
+    expect(h.pushState).toHaveBeenCalledTimes(1);
+    h.audio.play.mockClear();
+
+    h.location.search = `?episode=${IDS[0]}`;
+    h.popstate();
+    await settle();
+    expect(h.current()).toEqual([`/?episode=${IDS[0]}`]);
+    expect(h.facts.textContent.endsWith(IDS[0] as string)).toBe(true);
+
+    h.location.search = `?episode=${IDS[1]}`;
+    h.popstate();
+    await settle();
+    expect(h.current()).toEqual([`/?episode=${IDS[1]}`]);
+    expect(h.pushState).toHaveBeenCalledTimes(1);
+    expect(h.audio.play).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus on the clicked link after the switch', async () => {
+    const h = loadArchive();
+    const link = h.links[2] as ArchEl;
+    h.click(link);
+    expect(link.focus).not.toHaveBeenCalled();
+    await settle();
+    expect(link.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces the loaded episode and its date in the live region', async () => {
+    const h = loadArchive();
+    h.click(h.links[1] as ArchEl);
+    await settle();
+    expect(h.announcer.textContent).toBe('Loaded episode 2026-01-02');
+  });
+
+  it('writes episode text with textContent only, never innerHTML', async () => {
+    const hostile = '<img src=x onerror=alert(1)>';
+    const h = loadArchive((url) => {
+      const id = decodeURIComponent(url.split('episode=')[1] ?? '');
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(episodeData(id, hostile)) });
+    });
+    h.click(h.links[1] as ArchEl);
+    await settle();
+
+    const article = h.transcript.children[0];
+    expect(article?.children[0]?.textContent).toBe(hostile);
+    expect(h.tickerSet.children[0]?.textContent).toBe(hostile);
+    for (const el of [h.transcript, h.facts, h.announcer, h.tickerSet, article, ...(article?.children ?? [])]) {
+      expect((el as ArchEl).innerHtmlWrites).toBe(0);
+    }
+    expect(h.created.every((tag) => tag === 'article' || tag === 'h2' || tag === 'p' || tag === 'span' || tag === 'div' || tag === 'button' || tag === 'input' || tag === 'svg' || tag === 'path')).toBe(true);
+  });
+
+  it.each([
+    ['network error', () => Promise.reject(new Error('offline'))],
+    ['non-OK response', () => Promise.resolve({ ok: false, json: () => Promise.resolve({}) })],
+    ['malformed JSON body', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ nope: true }) })],
+    ['unparsable JSON', () => Promise.resolve({ ok: true, json: () => Promise.reject(new Error('bad json')) })],
+  ])('falls back to normal navigation on %s', async (_name, responder) => {
+    const h = loadArchive(responder);
+    h.click(h.links[1] as ArchEl);
+    await settle();
+    expect(h.assign).toHaveBeenCalledWith('/?episode=2026-01-02');
+    expect(h.pushState).not.toHaveBeenCalled();
+    expect(h.audio.play).not.toHaveBeenCalled();
+    expect(h.current()).toEqual([`/?episode=${IDS[0]}`]);
+  });
+
+  it('falls back to navigation when fetch throws synchronously', async () => {
+    const h = loadArchive(() => {
+      throw new Error('sync failure');
+    });
+    h.click(h.links[1] as ArchEl);
+    await settle();
+    expect(h.assign).toHaveBeenCalledWith('/?episode=2026-01-02');
+  });
+
+  it('does not autoplay on load, and uses the single existing <audio> for every switch', async () => {
+    const h = loadArchive();
+    expect(h.audio.play).not.toHaveBeenCalled();
+    h.click(h.links[1] as ArchEl);
+    await settle();
+    h.click(h.links[2] as ArchEl);
+    await settle();
+    expect(h.created).not.toContain('audio');
+    expect((h.audio as unknown as { src: string }).src).toBe('/episode.mp3?episode=2026-01-01');
+  });
+
+  it.each([
+    ['meta', { metaKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+    ['middle button', { button: 1 }],
+    ['already prevented', { defaultPrevented: true }],
+  ])('does not intercept a %s click', async (_name, extra) => {
+    const h = loadArchive();
+    const event = h.click(h.links[1] as ArchEl, extra);
+    await settle();
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(h.fetch).not.toHaveBeenCalled();
+    expect(h.pushState).not.toHaveBeenCalled();
+    expect(h.audio.play).not.toHaveBeenCalled();
   });
 });

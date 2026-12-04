@@ -30,11 +30,17 @@ const inputArb: fc.Arbitrary<RenderInput> = fc.oneof(
 );
 
 const textFor = (outletName: string, tagline: string, frequencyLabel: string): PageText => ({
-  brand: { title: "The Campus Signal", outletName, tagline, frequencyLabel },
+  brand: { title: "The Campus Signal", outletName, tagline, frequencyLabel, frequencyFictionalMarker: "fictional" },
   pageTitle: WEB_CONFIG.pageTitle,
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: [],
+  navLinks: [], // the Team section now exists, so config nav links would add a nav to the top bar
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 });
 
 describe("Page_Renderer frequency label", () => {
@@ -54,16 +60,14 @@ describe("Page_Renderer frequency label", () => {
   });
 
   // Feature: campus-signal-frontend, Property 5: Empty frequency label removes the frequency element and its container
-  it("renders a non-empty label once, escaped, inside the frequency container", () => {
+  it("renders a non-empty label escaped in the top bar, hero pill and (published only) player bar", () => {
     fc.assert(
       fc.property(inputArb, textArb, (input, body) => {
         const label = `ZZFREQ${body}`;
         const html = renderPage(input, textFor("Outlet", "Tagline", label));
         const escaped = escapeHtml(label);
-        expect(countOf(html, escaped)).toBe(1);
-        expect(html).toContain(
-          `<div class="topbar"><div class="wrap"><span class="freq">${escaped}</span></div></div>`,
-        );
+        expect(countOf(html, escaped)).toBe(input.kind === "published" ? 3 : 2);
+        expect(html).toContain(`<header class="topbar"><div class="wrap"><span class="freq">${escaped}</span> <span class="freq-note">fictional</span>`);
       }),
       { numRuns: PROPERTY_TEST_RUNS },
     );

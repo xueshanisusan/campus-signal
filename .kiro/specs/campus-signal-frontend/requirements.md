@@ -8,9 +8,9 @@ This feature replaces the placeholder page produced by `src/web/render.ts` with 
 
 The prototype must be adapted, not copied. The product allows one briefing per campus per day, no invented facts, no outlet named in templates, no accounts or sign-up, and audio plus text that carry the full content without the decorative layer. Every prototype section that conflicts with these rules is removed or replaced by config-driven or real content.
 
-This spec amends the `web-player` spec (requirements 1.4, 1.5, 1.6, 2.2, 2.3, 12.6 and the tests in section 14). The amendments are listed in Requirement 12.
+This spec amends the `web-player` spec (requirements 1.4, 1.5, 1.6, 2.2, 2.3, 12.6 and the tests in section 14). The amendments are listed in Requirement 12. This spec is in turn amended by the `episode-archive` spec (its Requirement 18).
 
-The phone webhook is out of scope. A past-episodes list is also out of scope; it is deferred to a separate future spec named `episode-archive` (see Open question 3).
+The phone webhook is out of scope. A past-episodes list was first deferred to a separate spec named `episode-archive` (see Open question 3). That spec now exists and supersedes this spec's single-episode rule; its Requirement 18 lists the amendments applied below. Terms that this document uses after those amendments (Transmission_Log, Listed_Episodes, Selected_Episode, Shared_Player, Join_Panel, Archive_Entry) are defined in the `episode-archive` spec.
 
 ## Glossary
 
@@ -29,7 +29,7 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 - **Transcript**: The text of each story's `title` and `script`, from the Episode_JSON, in order.
 - **Episode_Facts**: Text stating the outlet name and the `generatedFor` date.
 - **Empty_State_Message**: The text shown when no Published_Episode exists, defined in `src/config/`.
-- **Brand_Text**: The brand title, outlet name, tagline and frequency label shown by the Frontend, defined in `src/config/`. The brand title is `BRAND_TITLE` ("The Campus Signal"), the station name used for the `<h1>` and the `<title>`; it is not a news outlet. The outlet name is the existing `CAMPUS_NAME` value, the tagline is a new config value, and the frequency label is empty by default.
+- **Brand_Text**: The brand title, outlet name, tagline and frequency label shown by the Frontend, defined in `src/config/`. The brand title is `BRAND_TITLE` ("The Campus Signal"), the station name used for the `<h1>` and the `<title>`; it is not a news outlet. The outlet name is the existing `CAMPUS_NAME` value, the tagline is a new config value, and the frequency label is `BRAND_FREQUENCY_LABEL`, which `episode-archive` Requirement 21.1 sets to the fictional-marked value "101.5 FM".
 - **Playback_Progress**: The fraction `currentTime / duration` of the `<audio>` element, from 0 to 1.
 - **Reduced_Motion**: The user setting reported by the media query `prefers-reduced-motion: reduce`.
 - **Web_Config**: Named constants for the Web_Service in `src/config/`, as defined in the `web-player` spec.
@@ -42,10 +42,10 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 
 #### Acceptance Criteria
 
-1. WHEN a client sends `GET /` and a Published_Episode exists, THE Web_Service SHALL respond with status 200 and a page built from the Design_Source markup containing the Decorative_Layer, the Ticker, one player and the Transcript.
-2. THE Page_Renderer SHALL contain exactly one `<audio>` element, and its `src` SHALL be `/episode.mp3`.
-3. THE Page_Renderer SHALL output no reference to `audio/`, no `.wav` file, no `data-src` attribute, and no episode other than the published one.
-4. THE Frontend SHALL show exactly one episode, the current Published_Episode, and SHALL contain no episode list and no "Transmission Log" of other episodes.
+1. WHEN a client sends `GET /` and a Published_Episode exists, THE Web_Service SHALL respond with status 200 and a page built from the Design_Source markup containing the Decorative_Layer, the Transmission_Log, the Ticker, one player and the Transcript. *(Amended by `episode-archive` 18.2.)*
+2. THE Page_Renderer SHALL contain exactly one `<audio>` element, and its `src` SHALL be one of the values defined in Requirement 11.1 of the `episode-archive` spec (`/episode.mp3` for the Default_Episode, `/episode.mp3?episode=<id>` for a Listed_Episode selected by id). *(Amended by `episode-archive` 18.3.)*
+3. THE Page_Renderer SHALL output no reference to `audio/`, no `.wav` file, no `data-src` attribute, and no episode other than the Listed_Episodes. *(Amended by `episode-archive` 18.4.)*
+4. *(Replaced by `episode-archive` Requirements 7 and 10, per its 18.5.)* The single-episode, no-list rule no longer applies. The Transmission_Log lists the Listed_Episodes as defined in those requirements, and the page shows one Selected_Episode in the one Shared_Player.
 5. WHEN a client sends `HEAD /`, THE Web_Service SHALL respond with the same status and headers as `GET /` and no body.
 6. THE Web_Service SHALL set the `Content-Length` header of the HTML page, so that the page is not sent with chunked encoding.
 
@@ -55,12 +55,12 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 
 #### Acceptance Criteria
 
-1. THE Frontend SHALL contain no headline, episode title, duration, listener count, testimonial, team member, biography, specification or statistic that comes from the Design_Source and is not derived from the Episode_JSON or from `src/config/`.
-2. THE Frontend SHALL omit the Design_Source sections "Broadcast Team", "Bunker B-12" specifications and the testimonial screen, unless the section is filled only with text from `src/config/`, and THE Frontend MAY show such config-sourced text in a retained section even though the section mirrors the Design_Source structure.
-3. THE Ticker SHALL contain one entry per story of the Published_Episode, and each entry text SHALL equal that story's `title`.
-4. THE Frontend SHALL show the Episode_Facts with the date taken from `generatedFor`.
-5. THE Frontend SHALL show the duration of the briefing only from the `duration` metadata of the `<audio>` element, and SHALL show no duration before that metadata loads.
-6. THE Frontend SHALL contain no sign-up form, no email field, no `<form>` element and no control that collects personal data.
+1. THE Frontend SHALL contain no headline, episode title, duration, listener count, testimonial, team member, biography, specification or statistic that comes from the Design_Source and is not derived from the Episode_JSON, from the Archive_Index or from `src/config/`. *(Amended by `episode-archive` 18.6: text from `src/config/` and from the Archive_Index is allowed in the sections defined by its Requirements 10, 13, 14 and 15.)*
+2. *(Replaced by `episode-archive` Requirements 12, 13, 14 and 15, per its 18.7.)* The sections "03 Broadcast Team" (Fictional_Team), "04 Bunker B-12", "02 Why Listen?" and the Join_Panel are rendered as those requirements define, with text from `src/config/`. The monitor and testimonial screen are dropped (`episode-archive` 21.7).
+3. THE Ticker SHALL contain one entry per story of the Selected_Episode, and each entry text SHALL equal that story's `title`. *(Amended by `episode-archive` 18.8.)*
+4. THE Frontend SHALL show the Episode_Facts with the date taken from `generatedFor` of the Selected_Episode. *(Amended by `episode-archive` 18.8.)*
+5. THE Frontend SHALL show the duration of the player only from the `duration` metadata of the `<audio>` element, and SHALL show no player duration before that metadata loads. THE Frontend MAY show, in each Transmission_Log entry, the duration taken from the Archive_Entry `durationSeconds`. *(Amended by `episode-archive` 18.9.)*
+6. THE Frontend SHALL contain no sign-up form, no email field, no `<form>` element, no input field and no control that collects personal data. THE Frontend MAY show the non-interactive Join_Panel of `episode-archive` Requirement 15. *(Amended by `episode-archive` 18.10.)*
 7. THE Frontend SHALL name no news outlet in any template text, and SHALL name a story source only through the story `title` and `script` text of the Episode_JSON.
 8. THE Frontend SHALL show no phone number, because the phone path is a separate spec.
 9. THE Frontend SHALL show the Transcript as always-visible text and SHALL NOT place the Transcript inside a `<details>` element or any other disclosure control.
@@ -71,11 +71,11 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 
 #### Acceptance Criteria
 
-1. THE Web_Config SHALL define the Brand_Text as named constants in `src/config/`, each with a comment stating its unit, where the outlet name SHALL be the existing `CAMPUS_NAME` constant, the tagline SHALL be a new constant, and the frequency label SHALL default to an empty string.
-2. THE Page_Renderer SHALL receive the Brand_Text through Page_Text and SHALL NOT contain the literal strings "The Campus Signal", "Campus Public Radio" or "101.5" in its source. The `<h1>` is built from `brand.title` (neon heading, last two letters of the last word flicker, accessible name read once), the `<title>` is `brand.title`, the outlet name shows in the pill above the `<h1>`, and the decorative cluster SVG carries the chrome "CAMPUS SIGNAL" lettering inside the aria-hidden layer.
+1. THE Web_Config SHALL define the Brand_Text as named constants in `src/config/`, each with a comment stating its unit, where the outlet name SHALL be the existing `CAMPUS_NAME` constant, the tagline SHALL be a new constant, and the frequency label SHALL be `BRAND_FREQUENCY_LABEL`. THE Frontend MAY show that label only as the fictional-marked label of `episode-archive` Requirements 21.1 and 21.2, and SHALL show no other frequency number. *(Amended by `episode-archive` 18.11.)*
+2. THE Page_Renderer SHALL receive the Brand_Text through Page_Text and SHALL NOT contain the literal strings "The Campus Signal", "Campus Public Radio" or "101.5" in its source; the frequency label reaches the page only through Page_Text from `BRAND_FREQUENCY_LABEL`. The `<h1>` is built from `brand.title` (neon heading, last two letters of the last word flicker, accessible name read once), the `<title>` is `brand.title`, the outlet name shows in the pill above the `<h1>`, and the decorative cluster SVG carries the chrome "CAMPUS SIGNAL" lettering inside the aria-hidden layer.
 3. THE Frontend template and static files SHALL contain no campus-specific string other than text that a Page_Text field replaces.
 4. THE tagline constant MAY refer to the Bunker B-12 tone and SHALL NOT name a news outlet.
-5. WHERE the frequency label is an empty string in config, THE Page_Renderer SHALL omit the frequency label element and its container from the DOM entirely, and SHALL emit no empty or hidden placeholder element in their place.
+5. WHERE the frequency label is an empty string in config, THE Page_Renderer SHALL omit every occurrence of the frequency label, its fictional marker and its container from the DOM entirely, and SHALL emit no empty or hidden placeholder element in their place (`episode-archive` 21.5).
 
 ### Requirement 4: Fixed asset routes and file safety
 
@@ -89,7 +89,7 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 4. WHEN a client sends `GET` or `HEAD` for an Asset_Route, THE Web_Service SHALL include a `Cache-Control` header whose `max-age` is a Web_Config asset cache lifetime (seconds).
 5. IF a request targets a path that is not `/`, `/episode.json`, `/episode.mp3`, `/healthz` or one of the Asset_Routes, THEN THE Web_Service SHALL respond with status 404 and a JSON body containing an `error` field with a stable code.
 6. IF an Asset_Route file cannot be read, THEN THE Web_Service SHALL respond with status 500 and a JSON body containing an `error` field with a stable code, and SHALL keep serving other routes.
-7. THE Web_Service SHALL ignore the query string when routing and SHALL NOT use any part of the request URL to build a file system path.
+7. THE Web_Service SHALL ignore the query string when routing, SHALL use the `episode` query value only as a lookup key under Requirement 9 of the `episode-archive` spec, and SHALL NOT use any part of the request URL to build a file system path. *(Amended by `episode-archive` 18.12.)*
 8. THE Web_Service SHALL NOT serve `serve.py`, any `.wav` file or the `audio/` folder of the Design_Source.
 9. WHEN the Frontend files are changed on disk and the Web_Service restarts, THE Web_Service SHALL serve the new bytes with a new `ETag`.
 
@@ -100,7 +100,7 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 #### Acceptance Criteria
 
 1. THE Base_Page SHALL contain one native `<audio>` element with the `controls` attribute and an `aria-label`, and the user SHALL be able to play the briefing with that element alone.
-2. THE Base_Page SHALL contain the Episode_Facts and the Transcript as visible text, with one heading per story containing the story `title` followed by that story's `script`.
+2. THE Base_Page SHALL contain the Episode_Facts and the Transcript of the Selected_Episode as visible text, with one heading per story containing the story `title` followed by that story's `script`.
 3. IF the Player_Script fails to load or throws, THEN THE Base_Page SHALL remain readable and playable with the native audio control.
 4. THE Frontend SHALL hide the native `controls` of the `<audio>` element only after the Player_Script has built its own controls, and SHALL show the native controls again if the Player_Script throws during set-up.
 5. THE Player_Script SHALL contain no `eval`, no `new Function`, no `document.write` and no `innerHTML` assignment of a value taken from the Episode_JSON.
@@ -114,8 +114,8 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 #### Acceptance Criteria
 
 1. THE Page_Renderer SHALL output `lang="en"` on the `<html>` element and a non-empty `<title>`.
-2. THE Page_Renderer SHALL output exactly one `<h1>`, and heading levels below it SHALL not skip a level.
-3. THE Page_Renderer SHALL place the audio player before the Transcript in document order, and SHALL place both inside one `<main>` element.
+2. THE Page_Renderer SHALL output exactly one `<h1>`, and heading levels below it SHALL not skip a level, with section headings at level 2 and card and member headings at level 3. *(Amended by `episode-archive` 18.14.)*
+3. THE Page_Renderer SHALL place the Shared_Player before the Transcript in document order, and SHALL place the Transmission_Log and the Transcript inside one `<main>` element. The Shared_Player is the fixed bottom player bar of `episode-archive` Requirements 21.8 to 21.12, which replaces the earlier inline player placed before the Transcript. The top-bar navigation is in-page anchor links only (`episode-archive` 21.10 and 21.11), which replaces the earlier rule that the page carries no navigation links. *(Replaced by `episode-archive` 18.24.)*
 4. THE Decorative_Layer SHALL carry `aria-hidden="true"`, and each decorative SVG SHALL carry no `<title>` text that a screen reader reads.
 5. THE Player_Script controls (play or pause, seek) SHALL be native `<button>` and `<input type="range">` elements, each with an accessible name.
 6. WHEN the audio plays or pauses, THE Player_Script SHALL update the `aria-label` or `aria-pressed` state of the play button to match.
@@ -138,11 +138,11 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 3. WHEN the `<audio>` element reports `loadedmetadata`, THE Player_Script SHALL set the seek control maximum to the audio duration in seconds.
 4. WHILE the audio is playing, THE Player_Script SHALL update the elapsed time text and the seek control at least once per second.
 5. WHEN the user changes the seek control, THE Player_Script SHALL set `currentTime` of the `<audio>` element to the chosen position.
-6. THE Player_Script SHALL map the Playback_Progress to the needle position, the knob angle and the odometer value, and SHALL use no fixed list of channels.
+6. *(Replaced by `episode-archive` Requirement 16, per its 18.15.)* The Player_Script maps the Playback_Progress to the needle position and odometer value, and places the knob and the channel lamps from the list of Listed_Episodes, with no fixed count of channels.
 7. WHEN the audio ends, THE Player_Script SHALL return the play control to its paused state and SHALL set the Playback_Progress display to its end position.
 8. THE Player_Script SHALL support exactly one `<audio>` element and SHALL do nothing if the page has none (the empty state).
-9. THE Player_Script SHALL make no network request other than the audio element's own load of `/episode.mp3`, and SHALL use no `fetch`, `XMLHttpRequest`, `WebSocket` or `sendBeacon`.
-10. THE Player_Script SHALL start no audio without a user action.
+9. THE Player_Script SHALL make no network request except the audio element load and the same-origin `GET` allowed by Requirement 11.9 of the `episode-archive` spec, and SHALL use no `XMLHttpRequest`, `WebSocket` or `sendBeacon`. *(Amended by `episode-archive` 18.16.)*
+10. THE Player_Script SHALL start no audio without a user action; selecting an episode is a user action that may start playback. *(Amended by `episode-archive` 18.17.)*
 11. THE Player_Script SHALL define no global variable.
 
 ### Requirement 8: Motion and performance
@@ -159,7 +159,7 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 6. THE Frontend SHALL use system font stacks only.
 7. THE Web_Player SHALL be ready to play within 1 second of the page response, measured by the audio element reporting `loadedmetadata` on the reference demo host.
 8. WHEN a client sends `GET /` for a Published_Episode, THE Web_Service SHALL send the first byte within 200 ms on the reference demo host.
-9. THE total size of the HTML page, the stylesheet and the Player_Script for a five-story episode SHALL be at most 150 KB before compression.
+9. THE total size of the HTML page, the stylesheet and the Player_Script for a page with five Listed_Episodes and a five-story Transcript SHALL be at most 150 KB before compression (`episode-archive` 17.6). *(Amended by `episode-archive` 18.18.)*
 
 ### Requirement 9: Empty state
 
@@ -168,7 +168,7 @@ The phone webhook is out of scope. A past-episodes list is also out of scope; it
 #### Acceptance Criteria
 
 1. IF no Published_Episode exists, THEN WHEN a client sends `GET /`, THE Web_Service SHALL respond with status 200 and a page that contains the Empty_State_Message as visible text.
-2. IF no Published_Episode exists, THEN THE Page_Renderer SHALL omit the `<audio>` element, the player controls, the Ticker and the Transcript.
+2. IF no Published_Episode exists, THEN THE Page_Renderer SHALL omit the `<audio>` element, the player controls, the Ticker and the Transcript, and SHALL omit the Transmission_Log when no Listed_Episode exists. *(Amended by `episode-archive` 18.19.)*
 3. IF no Published_Episode exists, THEN THE Page_Renderer SHALL keep the Brand_Text and MAY keep the Decorative_Layer in an idle state.
 4. IF the Episode_JSON fails `parseEpisode` or the Episode_MP3 is missing or empty, THEN THE Web_Service SHALL serve the same empty-state page as when no episode exists.
 5. WHEN the Pipeline publishes an episode while the Web_Service is running, THE Web_Service SHALL show that episode on the next `GET /` without a restart.
@@ -192,10 +192,10 @@ Status: all six decision lines are recorded, so the gate in criterion 1 is satis
 #### Acceptance Criteria
 
 1. THE Frontend static files SHALL live in one Asset_Dir inside the repository, and the Asset_Dir SHALL be `src/web/assets/`.
-2. THE repository SHALL contain no `serve.py`, no `audio/` folder and no `.wav` file in the shipped Frontend, and the Design_Source folder SHALL be removed or archived outside the served Asset_Dir once the Frontend files are in place.
+2. THE Design_Source `campus-signal/index.html` SHALL stay in the repository as the visual reference, and `serve.py`, the `audio/` folder and any `.wav` file SHALL remain outside the served Asset_Dir and SHALL NOT ship in the Frontend. *(Amended by `episode-archive` 18.20.)*
 3. THE Page_Renderer SHALL stay a pure function, with no I/O, no clock and no randomness.
 4. THE Web_Service SHALL read the Asset_Dir files through one loader module that returns `Result<T, E>` values, and the Page_Renderer SHALL receive the template text as an argument.
-5. THE Web_Service SHALL import from the publish layer only the read-side items, and SHALL NOT import any module from `src/ingest/`, `src/summarize/`, `src/tts/`, `src/select/`, `src/ground/`, `src/length/` or `src/pipeline/`.
+5. THE Web_Service SHALL import from the publish layer only the read-side items, including the read-side archive modules named in Requirement 17.8 of the `episode-archive` spec (`parseEpisode`, `parseArchiveIndex`, their types and the file name constants; no publish write function), and SHALL NOT import any module from `src/ingest/`, `src/summarize/`, `src/tts/`, `src/select/`, `src/ground/`, `src/length/` or `src/pipeline/`.
 6. THE Web_Service SHALL use `node:http` and Node built-in modules only, and SHALL add no runtime dependency and no build tool or bundler to `package.json`.
 7. THE Web_Service SHALL make no TTS call, no LLM call and no outbound network call while handling any request.
 8. THE new and changed modules SHALL use named exports only, no default exports and no `any`, and SHALL use kebab-case file names.
@@ -221,10 +221,10 @@ Status: all six decision lines are recorded, so the gate in criterion 1 is satis
 
 #### Acceptance Criteria
 
-1. THE test suite SHALL include fast-check property tests of at least 100 runs for the Page_Renderer showing that, for all Episode_JSON values, every `title` and `script` appears as escaped text, the page has exactly one `<h1>` and one `<audio>` element, the Ticker has one entry per story, and the page contains no raw `<` from an Episode_JSON value as markup.
+1. THE test suite SHALL include fast-check property tests of at least 100 runs for the Page_Renderer showing that, for all Episode_JSON values, every `title` and `script` appears as escaped text, the page has exactly one `<h1>` and one `<audio>` element, the Transcript region has one story heading per story (story headings are counted inside the Transcript region only, because the Transmission_Log and other sections carry their own headings), the Ticker has one entry per story, and the page contains no raw `<` from an Episode_JSON value as markup.
 2. THE test suite SHALL include an example test that a page rendered from a `script` of `<script>alert(1)</script>` contains no executable script element from that value.
 3. THE test suite SHALL include a test that the rendered page contains no `.wav`, no `data-src`, no `<form`, no `https://` and no `http://` reference to an external host.
-4. THE test suite SHALL include route tests on an ephemeral port for each Asset_Route (200, content type, `ETag`, 304, `HEAD`) and for 404 on a path such as `/campus-signal/index.html` and `/../package.json`.
+4. THE test suite SHALL include route tests on an ephemeral port for each Asset_Route (200, content type, `ETag`, 304, `HEAD`) and for 404 on a path such as `/campus-signal/index.html` and `/../package.json`, and route tests for the `episode` query value (a valid id, no value, a repeated, empty or unknown value, and a path-traversal value) as defined in Requirement 9 of the `episode-archive` spec. *(Amended by `episode-archive` 18.22.)*
 5. THE test suite SHALL include the existing import-boundary test and extend it to cover the new web modules.
 6. THE test suite SHALL include an empty-state test showing no `<audio>` element and the Empty_State_Message.
 7. THE test suite SHALL test the pure part of the Player_Script (progress to needle angle, knob angle, odometer value and time formatting) with property tests of at least 100 runs, where those functions are exported from a module that does not touch the DOM.
@@ -234,9 +234,9 @@ Status: all six decision lines are recorded, so the gate in criterion 1 is satis
 
 These are for the product owner. Each needs a decision line before design starts (Requirement 10).
 
-1. **Branding.** Keep "The Campus Signal", "Campus Public Radio" and "101.5 FM", or use the existing `CAMPUS_NAME` outlet config with a new tagline? Note: "101.5 FM" is an invented frequency, and the intro rule says no outlet is named. Decision: decided; the title part is superseded: "The Campus Signal" returns as `BRAND_TITLE` (the `<h1>`, `<title>` and dashboard lettering), while "Campus Public Radio" and "101.5 FM" stay unused. Use the existing `CAMPUS_NAME` as the outlet name (shown in the pill) plus a new tagline constant in `src/config/`. The frequency label stays empty by default (Requirement 3.5 omits it from the DOM). "Campus Public Radio" and "101.5 FM" are not used. The tagline may refer to the Bunker B-12 tone and must not name an outlet. Content to-do: the product owner still supplies the real tagline wording; this does not block design.
+1. **Branding.** Keep "The Campus Signal", "Campus Public Radio" and "101.5 FM", or use the existing `CAMPUS_NAME` outlet config with a new tagline? Note: "101.5 FM" is an invented frequency, and the intro rule says no outlet is named. Decision: decided; the title part is superseded: "The Campus Signal" returns as `BRAND_TITLE` (the `<h1>`, `<title>` and dashboard lettering), while "Campus Public Radio" and "101.5 FM" stay unused. Use the existing `CAMPUS_NAME` as the outlet name (shown in the pill) plus a new tagline constant in `src/config/`. The frequency label stays empty by default (Requirement 3.5 omits it from the DOM). "Campus Public Radio" and "101.5 FM" are not used. The tagline may refer to the Bunker B-12 tone and must not name an outlet. Content to-do: the product owner still supplies the real tagline wording; this does not block design. Update: the frequency-label part is changed by the `episode-archive` open question 1 (Requirement 21.1 to 21.6): the label "101.5 FM" is shown with a visible "fictional" marker, taken from `BRAND_FREQUENCY_LABEL`, and an empty value still omits it.
 2. **Transcript visibility.** Always visible, or inside a native `<details>` disclosure? Always visible is safer for the "audio and text must be sufficient" rule. Decision: decided. The Transcript is always visible and is not placed inside a disclosure (Requirements 2.9 and 5.2).
-3. **Episode list.** Show only the single current episode (assumed in Requirement 1.4), or add a past-episodes list later? Past episodes need stored history that does not exist today. Decision: decided. This spec shows the single current episode only (Requirement 1.4). A past-episodes list is deferred to a separate future spec named `episode-archive`, in which the publish layer stores dated copies at `data/episodes/<generatedFor>/` with an index, while the latest pair stays as `episode.json` and `episode.mp3`. The web list is then added by amending this spec.
+3. **Episode list.** Show only the single current episode (assumed in Requirement 1.4), or add a past-episodes list later? Past episodes need stored history that does not exist today. Decision: decided. This spec shows the single current episode only (Requirement 1.4). A past-episodes list is deferred to a separate future spec named `episode-archive`, in which the publish layer stores dated copies at `data/episodes/<generatedFor>/` with an index, while the latest pair stays as `episode.json` and `episode.mp3`. The web list is then added by amending this spec. **Superseded by the `episode-archive` spec** (Requirements 1, 7, 10 and 18): the page now lists the Listed_Episodes in a Transmission_Log and plays the Selected_Episode in one Shared_Player.
 4. **File location.** Serve from `src/web/assets/`, or keep the files in `campus-signal/` and point the Asset_Dir there? Decision: decided, serve from `src/web/assets/` (see Requirement 11.1).
 5. **Phone number.** Show the phone number on the page, with the number coming from config? The phone path is a separate spec and no number is decided. Decision: decided. The page shows no phone number (Requirement 2.8). A config-supplied number can be added when the phone spec lands.
-6. **Removed sections.** Confirm that "Join the Signal", "Broadcast Team", "Bunker B-12" specs and the testimonial are dropped, or name which to keep as config-driven text. Decision: decided, consistent with Requirement 2.2: "Broadcast Team", "Bunker B-12" specifications and the testimonial appear only when filled with text from `src/config/`, and otherwise stay omitted. "Join the Signal" stays dropped, because Requirement 2.6 forbids any form or personal-data control.
+6. **Removed sections.** Confirm that "Join the Signal", "Broadcast Team", "Bunker B-12" specs and the testimonial are dropped, or name which to keep as config-driven text. Decision: decided, consistent with Requirement 2.2: "Broadcast Team", "Bunker B-12" specifications and the testimonial appear only when filled with text from `src/config/`, and otherwise stay omitted. "Join the Signal" stays dropped, because Requirement 2.6 forbids any form or personal-data control. **Superseded by the `episode-archive` spec** (Requirements 13, 14, 15, 18 and 21.7): "Why Listen?", "Broadcast Team" (Fictional_Team) and "Bunker B-12" are restored with true or clearly fictional config text, "Join the Signal" returns as the non-functional Join_Panel with no form or input, and the testimonial and monitor stay dropped.

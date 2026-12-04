@@ -6,28 +6,22 @@ import {
   CAMPUS_TIMEZONE,
   FEED_URLS,
   MIN_EPISODE_SECONDS,
-  STORY_WORDS_PASS_1,
-  STORY_WORDS_PASS_2_ONE_STORY,
-  STORY_WORDS_PASS_2_TWO_STORIES,
   VOICE_ID,
 } from "../config/index.js";
-import { checkGrounding } from "../ground/ground.js";
 import { fetchFeed } from "../ingest/ingest.js";
-import { normalize } from "../ingest/normalize.js";
-import { isAcceptableLength, wordCount } from "../length/length.js";
 import type { HttpClient } from "../lib/http.js";
 import type { Logger, Stage } from "../lib/log.js";
-import { isTooThin } from "../select/too-thin.js";
 import { select } from "../select/select.js";
-import { summarize } from "../summarize/summarize.js";
 import type { LlmAdapter } from "../summarize/llm.js";
 import type { TtsAdapter } from "../tts/tts.js";
 import type { FeedItem } from "../types.js";
-import { assembleScript, buildDateline, buildIntro, buildOutro, buildStyleReference } from "../publish/assemble.js";
+import { buildStyleReference } from "../publish/assemble.js";
+import { writeArchiveEntry } from "../publish/archive.js";
 import { measureMp3DurationSeconds } from "../publish/duration.js";
 import { type EpisodeJson, parseEpisode } from "../publish/episode-json.js";
 import { generatedFor } from "../publish/generated-for.js";
 import { EPISODE_JSON_FILE, publish } from "../publish/publish.js";
+import { assembleEpisodeScript, prepareCandidates, summarizeSurvivors } from "./stages.js";
 import { acquireLock, assertOwnsLock, isStale, readLock, reclaimStaleLock, releaseLock } from "./lock.js";
 
 export type PipelineDeps = {
@@ -59,12 +53,6 @@ export type PipelineOutcome =
 type Ctx = PipelineDeps & { signal: AbortSignal; buildId: string };
 
 type Fail = Extract<PipelineOutcome, { status: "failed" }>;
-type Drop = { guid: string; reason: "too-thin" | "grounding-failed" | "summarize-failed" };
-type Survivor = { item: FeedItem; sourceText: string; script: string };
-
-function weekdayOf(pubDate: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: CAMPUS_TIMEZONE, weekday: "long" }).format(new Date(pubDate));
-}
 
 function failed(ctx: Ctx, stage: Stage, startMs: number, code: string, fields: Record<string, unknown> = {}): Fail {
   ctx.logger.stageFailed(stage, ctx.clock().getTime() - startMs, code, fields);
@@ -74,16 +62,6 @@ function failed(ctx: Ctx, stage: Stage, startMs: number, code: string, fields: R
 function deadlineFail(ctx: Ctx): Fail {
   ctx.logger.info("deadline-exceeded", { budgetSeconds: BUILD_BUDGET_SECONDS });
   return { status: "failed", stage: "deadline", reason: "build-deadline-exceeded" };
-}
-
-function logNormalizeReport(logger: Logger, guid: string, r: ReturnType<typeof normalize>): void {
-  const unknownTags = [...new Set(r.unknownTagNames)];
-  if (unknownTags.length > 0) logger.info("unknown-tags", { guid, names: unknownTags });
-  for (const u of r.unclosedElements) logger.info("unclosed-element", { guid, element: u.name, offset: u.offset });
-  const entities = [...new Set(r.unrecognisedEntities)];
-  if (entities.length > 0) logger.info("unrecognised-entities", { guid, names: entities });
-  const numeric = [...new Set(r.invalidNumericRefs)];
-  if (numeric.length > 0) logger.info("invalid-numeric-refs", { guid, refs: numeric });
 }
 
 /** Reads the stored Selected_Set. An absent Episode counts as empty; an invalid one is an error. */
@@ -161,81 +139,25 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   logger.stageOk("select", nowMs() - t, { selected: selectedIds.length, changed: true, widened: selection.widened });
 
   // 3 + 5. normalize each selected item, then drop too-thin ones
-  const candidates: { item: FeedItem; sourceText: string }[] = [];
-  const drops: Drop[] = [];
-  for (const item of selection.selected) {
-    const report = normalize(item.contentEncoded);
-    logNormalizeReport(logger, item.guid, report);
-    if (isTooThin(report.sourceText)) {
-      drops.push({ guid: item.guid, reason: "too-thin" });
-      logger.info("story-dropped", { guid: item.guid, reason: "too-thin" });
-    } else {
-      candidates.push({ item, sourceText: report.sourceText });
-    }
-  }
+  const candidates = prepareCandidates(selection.selected, logger);
 
-  // 6 to 8. summarize pass 1, ground, drop failures
-  const pass = async (
-    inputs: { item: FeedItem; sourceText: string }[],
-    target: number,
-  ): Promise<Survivor[] | Fail> => {
-    const out: Survivor[] = [];
-    for (const c of inputs) {
-      const started = nowMs();
-      const res = await summarize(c.sourceText, target, ctx.llm, signal, styleReference);
-      if (!res.ok) {
-        if (signal.aborted) return deadlineFail(ctx);
-        logger.info("story-dropped", { guid: c.item.guid, reason: "summarize-failed", message: res.error.message });
-        continue;
-      }
-      const g = checkGrounding(res.value, c.sourceText, weekdayOf(c.item.pubDate));
-      if (!g.passed) {
-        logger.info("story-dropped", { guid: c.item.guid, reason: "grounding-failed", missing: g.missing });
-        continue;
-      }
-      logger.stageOk("summarize", nowMs() - started, { guid: c.item.guid, targetWords: target });
-      out.push({ item: c.item, sourceText: c.sourceText, script: res.value });
-    }
-    return out;
-  };
-
-  let survivors: Survivor[];
-  const p1 = await pass(candidates, STORY_WORDS_PASS_1);
-  if (!Array.isArray(p1)) return p1;
-  survivors = p1;
-
-  // 9 + 10. pass 2 only for 1 or 2 survivors, each grounded once
-  if (survivors.length === 1 || survivors.length === 2) {
-    const target = survivors.length === 1 ? STORY_WORDS_PASS_2_ONE_STORY : STORY_WORDS_PASS_2_TWO_STORIES;
-    const p2 = await pass(survivors, target);
-    if (!Array.isArray(p2)) return p2;
-    survivors = p2;
-  }
-  if (signal.aborted) return deadlineFail(ctx);
+  // 6 to 10. summarize pass 1, ground, pass 2 for one or two survivors
+  const summarized = await summarizeSurvivors({ candidates, llm: ctx.llm, signal, styleReference, logger, nowMs });
+  if (summarized.aborted) return deadlineFail(ctx);
+  const survivors = summarized.survivors;
   if (survivors.length === 0) {
     logger.info("no-new-briefing", { reason: "no-survivors" });
     return { status: "no-briefing", reason: "no-survivors" };
   }
 
   // 11 + 12. assemble and length check
-  const count = survivors.length as 1 | 2 | 3;
-  const intro = buildIntro({
-    survivorCount: count,
-    generatedFor: buildDate,
-    coveredDates: selection.widened ? selection.coveredDates : [],
-  });
-  const script = assembleScript(
-    intro,
-    survivors.map((s) => `${buildDateline(s.item.pubDate)} ${s.script}`),
-    buildOutro(buildDate),
-  );
-  const words = wordCount(script);
-  if (!isAcceptableLength(words, count)) {
-    const reason = words < 150 ? "script-too-short" : "length-exceeded";
-    logger.info("no-new-briefing", { reason, words, storyCount: count });
-    return { status: "no-briefing", reason };
+  const assembled = assembleEpisodeScript(survivors, buildDate, selection.widened ? selection.coveredDates : []);
+  const { script, words } = assembled;
+  const count = assembled.storyCount;
+  if (assembled.rejection !== undefined) {
+    logger.info("no-new-briefing", { reason: assembled.rejection, words, storyCount: count });
+    return { status: "no-briefing", reason: assembled.rejection };
   }
-
   // 13. synthesize
   t = nowMs();
   const audio = await ctx.tts.synthesize(script, VOICE_ID, signal);
@@ -254,13 +176,29 @@ async function build(ctx: Ctx): Promise<PipelineOutcome> {
   }
   if (signal.aborted) return deadlineFail(ctx);
 
-  // 15. publish
+  // 14b. archive copy, written before the Latest_Pair; a failure blocks publish
   t = nowMs();
   const episode: EpisodeJson = {
     generatedFor: buildDate,
     selectedItemIds: selectedIds,
     stories: survivors.map((s) => ({ guid: s.item.guid, title: s.item.title, script: s.script })),
   };
+  const archived = await writeArchiveEntry(
+    episode,
+    audio.value,
+    ctx.dir,
+    "build",
+    "approved",
+    () => assertOwnsLock(ctx.lockPath, ctx.buildId),
+    { replace: true },
+  );
+  if (!archived.ok) {
+    const code = archived.error.kind === "id-conflict" ? "archive-id-conflict" : archived.error.kind;
+    return failed(ctx, "publish", t, code, { message: archived.error.message });
+  }
+
+  // 15. publish
+  t = nowMs();
   const pub = await publish(episode, audio.value, ctx.dir, () => assertOwnsLock(ctx.lockPath, ctx.buildId));
   if (!pub.ok) return failed(ctx, "publish", t, pub.error.kind, { message: pub.error.message });
   logger.stageOk("publish", nowMs() - t, { selectedItemIds: selectedIds });

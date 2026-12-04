@@ -69,6 +69,12 @@ describe("page weight", () => {
       emptyStateMessage: WEB_CONFIG.emptyStateMessage,
       audioLabel: WEB_CONFIG.audioLabel,
       extraSections: WEB_CONFIG.extraSections,
+      navLinks: WEB_CONFIG.navLinks,
+      team: WEB_CONFIG.team,
+      teamNote: WEB_CONFIG.teamNote,
+      joinPanelText: WEB_CONFIG.joinPanelText,
+      listedEpisodes: [],
+      transmissionLogNote: "",
     };
     const html = renderPage({ kind: "published", episode }, text);
     const total = Buffer.byteLength(html) + Buffer.byteLength(CSS) + Buffer.byteLength(JS);

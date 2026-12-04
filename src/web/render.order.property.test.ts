@@ -12,6 +12,12 @@ const PAGE_TEXT: PageText = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: WEB_CONFIG.extraSections,
+  navLinks: WEB_CONFIG.navLinks,
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 };
 
 const textArb = fc
@@ -53,9 +59,9 @@ describe("Page_Renderer document order", () => {
 
         expect(firstH2).toBeGreaterThanOrEqual(0);
         expect(audioAt).toBeLessThan(firstH2);
-        expect(audioAt).toBeGreaterThan(mainStart);
+        // The audio now lives in the fixed player bar, before <main> (episode-archive 21.8, 21.12).
+        expect(audioAt).toBeLessThan(mainStart);
         expect(firstH2).toBeGreaterThan(mainStart);
-        expect(audioAt).toBeLessThan(mainEnd);
         expect(firstH2).toBeLessThan(mainEnd);
       }),
       { numRuns: PROPERTY_TEST_RUNS },

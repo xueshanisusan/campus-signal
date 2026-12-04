@@ -29,7 +29,7 @@ describe("WEB_CONFIG", () => {
     expect(WEB_CONFIG.pageTitle).toBe(WEB_CONFIG.brand.title);
     expect(WEB_CONFIG.brand.outletName).toBe(CAMPUS_NAME);
     expect(WEB_CONFIG.brand.tagline).toBe(BRAND_TAGLINE);
-    expect(BRAND_FREQUENCY_LABEL).toBe("");
+    expect(BRAND_FREQUENCY_LABEL).toBe("101.5 FM");
     expect(WEB_CONFIG.brand.frequencyLabel).toBe(BRAND_FREQUENCY_LABEL);
     expect(WEB_CONFIG.extraSections).toEqual([]);
   });

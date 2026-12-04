@@ -127,6 +127,74 @@ Public URL for the demo:
 - The service binds `0.0.0.0` by default, so it accepts connections from outside the machine.
 - The host must forward the port (default 8787, or the value of `PORT`) to the service, for example through a platform port mapping or a tunnel. Use the resulting public URL as the working app URL.
 
+## Episode archive and backfill
+
+The page lists up to five past Episodes in the Transmission Log. Each entry is a plain link of the form `/?episode=<id>`, where `<id>` is the episode's date. The same page and the one shared player load that episode's audio and transcript. `episode` is only a lookup key into the archive index; it is never used as a file path. Without the parameter the page plays the latest published Episode.
+
+Archive layout under the data directory (`data/` by default, or `BRIEFING_DATA_DIR`):
+
+```
+data/episodes/index.json
+data/episodes/<id>/episode.json
+data/episodes/<id>/episode.mp3
+```
+
+### `npm run backfill-archive`
+
+`npm run backfill-archive` (runs `scripts/backfill-archive.ts`) fills the archive with dated Episodes built from older feed stories. It is a manual, operator-only command. It spends Seed TTS credits, so it is never run by cron or by tests.
+
+Flags:
+
+| Flag | Effect |
+| --- | --- |
+| `--dry-run` | Fetches the feeds, lists the candidate dates and the estimated cost. Makes no LLM or TTS call and writes no episode file. Always wins over `--confirm-spend`. |
+| `--confirm-spend` | Required to generate. Without it the script behaves as a dry run. |
+| `--max-tts-calls <n>` | Caps the number of TTS calls in this run. The default and the maximum are `ARCHIVE_LIST_SIZE` (5). |
+| `--approve <id>` | Marks a `pending-review` entry `approved` after you listened to it, and prints the repository paths to commit. Makes no network call. |
+| `--reject <id>` | Marks a `pending-review` entry `rejected` (reason `listen-check-failed`). A rejected date is never regenerated. Makes no network call. |
+
+Required environment (names only; set them in the shell, and never commit values). The script reads the process environment and does not read `.env`:
+
+- `TTS_ENGINE=seed`
+- `LLM_MODE=http`
+- `OPENROUTER_API_KEY`
+- `LLM_API_KEY` (the same OpenRouter key when OpenRouter serves both)
+
+If one is missing or wrong, the script exits non-zero and names the variable before any network call. It never prints secrets. `BRIEFING_DATA_DIR` is optional.
+
+Cost estimate: each Episode costs between `SEED_COST_PER_EPISODE_MIN_USD` ($0.15) and `SEED_COST_PER_EPISODE_MAX_USD` ($0.30) in `src/config/index.ts`. For the default five Episodes that is about $0.75 to $1.50. The dry run prints the estimate for the run it would make. The script also holds the shared `.build.lock`, so it skips (exit 0) while a build is running.
+
+Ordered steps:
+
+1. Dry run: `npm run backfill-archive -- --dry-run`. Check the candidate dates and the cost.
+2. Confirmed run: `npm run backfill-archive -- --confirm-spend` (add `--max-tts-calls <n>` to cap spend). New entries are written as `pending-review`. A second run makes no LLM or TTS call for dates already archived.
+3. Seed_Listen_Check: play each new `data/episodes/<id>/episode.mp3` from start to finish. Confirm the spoken words match the script in `episode.json` and that no style direction is read aloud. Tests never call Seed, so this check is manual.
+4. Approve or reject each entry: `npm run backfill-archive -- --approve <id>` or `npm run backfill-archive -- --reject <id>`.
+
+What is committed:
+
+- `data/episodes/index.json`.
+- Approved `data/episodes/<id>/episode.json` and `data/episodes/<id>/episode.mp3`. `--approve` prints these exact paths. Stage only those; the script runs no `git` command.
+- Not committed (git-ignored): the Latest_Pair `data/episode.json` and `data/episode.mp3`, `data/.build.lock` and temporary `.tmp` files. Pending or rejected copies are not excluded by pattern, so do not stage them.
+
+Later archive writes by the cron build: after each successful build, `scripts/build-briefing.ts` also writes a dated copy and updates `data/episodes/index.json` on the host that ran it. These writes are not committed automatically. The operator must commit them, or copy the changed files to the host that runs `npm start`.
+
+### Side-by-side comparison (operator to fill in)
+
+Manual comparison of the served page against the design source `campus-signal/index.html`. Open both at the same widths, then record the result. Leave blank until checked.
+
+| Check | Result (match / differs) | Notes |
+| --- | --- | --- |
+| Colors and fonts (`:root` values) | | |
+| Top bar, hero, ticker | | |
+| Transmission Log (links, bezel, selected entry) | | |
+| Why Listen?, Broadcast Team, Bunker B-12 | | |
+| Fixed bottom player bar and footer reach | | |
+| 900 px, 640 px and 320 px layouts | | |
+| Reduced-motion behavior | | |
+
+Checked by: ____  Date: ____  Browser and device: ____
+
 ## Agent hooks
 
 Two Kiro hooks are committed in `.kiro/hooks/`:

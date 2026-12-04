@@ -8,6 +8,19 @@ This design follows `docs/brief.md`, `AGENTS.md`, and the steering files in `.ki
 
 The module reuses the briefing-pipeline's conventions directly: `Result<T, E>` at boundaries (`src/types.ts`), named exports only, no `any`, structured JSON logs through `src/lib/log.ts`, and named constants with unit comments in `src/config/`. It imports `parseEpisode`, `EpisodeJson`, `EPISODE_MP3_FILE` and `EPISODE_JSON_FILE` from `src/publish/` (read-side only) and nothing from `src/ingest/`, `src/summarize/`, `src/tts/`, `src/select/`, `src/ground/`, `src/length/` or `src/pipeline/` (Requirement 11).
 
+### Amendments by `episode-archive`
+
+The `episode-archive` spec (Requirement 19) amends this design where it restates the criteria below. The `episode-archive` design holds the detail.
+
+- **Audio source (1.2).** The `<audio>` `src` is `/episode.mp3` for the Default_Episode and `/episode.mp3?episode=<id>` for a Listed_Episode.
+- **Selected_Episode (2.5, 2.6, 6.1).** Episode_Facts and Transcript come from the Selected_Episode. The loader reads the Archive_Index and the Archive_Copies of the Listed_Episodes in the same request. Read-only (6.4) stays.
+- **Empty state (3).** The empty-state page is served only when no Default_Episode exists. Criteria 3.4 and 3.5 apply to the Latest_Pair; a bad Latest_Pair falls back to the newest Listed_Episode.
+- **Archive routes (4, 5, 8.1, 8.5).** Requirements 4 and 5 apply to an Archive_Copy chosen by `episode`. The route set is unchanged. `/`, `/episode.json` and `/episode.mp3` accept `episode` as a lookup key compared by string equality to Archive_Index ids; paths are built only from the matched id.
+- **Logging (10.2).** The Request_Log_Line may carry `episodeId` when the id matched a Listed_Episode.
+- **Layering (11.1).** Read-side imports add `parseArchiveIndex`, its types and the archive file name constants.
+- **Structure property (12.6).** Story headings are counted inside the Transcript region only.
+- **Tests (14.2, 14.4, 14.6).** Route, import-boundary and no-write tests extend to the archive routes and the new read-side modules.
+
 ### Decisions carried over from requirements review
 
 - **Transcript scope.** The Transcript (Requirement 2.6) is built only from each story's `title` and `script`, in `stories` order. It does not include the Pipeline's intro/outro template text, because that text is not a discrete field on `EpisodeJson` — `episode.json` carries `stories[]`, not the assembled `episode.mp3` script. The audio itself (which does include the spoken intro/outro) is the complete, authoritative version; the on-page Transcript is the per-story text companion to it. This is a deliberate scope decision, not a defect: it keeps the Page_Renderer a pure function of `EpisodeJson` with no second data source.

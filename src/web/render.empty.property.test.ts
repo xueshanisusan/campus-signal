@@ -2,7 +2,7 @@
 // **Validates: Requirements 9.2, 9.3**
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { PROPERTY_TEST_RUNS } from "../config/index.js";
+import { PROPERTY_TEST_RUNS, WEB_CONFIG } from "../config/index.js";
 
 import { escapeHtml, renderPage, type ExtraSection, type PageText } from "./render.js";
 
@@ -20,11 +20,18 @@ const textArb: fc.Arbitrary<PageText> = fc.record({
     outletName: nonEmptyArb,
     tagline: textValueArb,
     frequencyLabel: textValueArb,
+    frequencyFictionalMarker: textValueArb,
   }),
   pageTitle: textValueArb,
   emptyStateMessage: nonEmptyArb,
   audioLabel: textValueArb,
   extraSections: fc.array(extraSectionArb, { maxLength: 2 }),
+  navLinks: fc.constant(WEB_CONFIG.navLinks),
+  team: fc.constant(WEB_CONFIG.team),
+  teamNote: fc.constant(WEB_CONFIG.teamNote),
+  joinPanelText: fc.constant(WEB_CONFIG.joinPanelText),
+  listedEpisodes: fc.constant([]),
+  transmissionLogNote: fc.constant(""),
 });
 
 const countOf = (html: string, needle: string): number => html.split(needle).length - 1;
@@ -54,7 +61,7 @@ describe("Page_Renderer empty state", () => {
         // No story heading: the only <h2> elements come from extra sections.
         expect(html).not.toContain('class="story');
         expect(html).not.toContain("<article");
-        expect(countOf(html, "<h2")).toBe(text.extraSections.length);
+        expect(countOf(html, "<h2")).toBe(text.extraSections.length + 1); // plus the Team section heading
       }),
       { numRuns: Math.max(PROPERTY_TEST_RUNS, 100) },
     );

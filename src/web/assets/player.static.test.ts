@@ -16,6 +16,12 @@ const TEXT = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: WEB_CONFIG.extraSections,
+  navLinks: WEB_CONFIG.navLinks,
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 };
 
 const EPISODE: EpisodeJson = {
@@ -42,12 +48,23 @@ describe("player.js static scan (5.5, 7.9, 7.11)", () => {
     "eval(",
     "new Function(",
     "document.write(",
-    "fetch(",
     "XMLHttpRequest",
     "WebSocket",
     "sendBeacon",
   ])("does not contain %s", (needle) => {
     expect(code).not.toContain(needle);
+  });
+
+  it("makes only same-origin GET requests to /episode.json?episode= (amended 11.2)", () => {
+    const calls = code.match(/fetch\(/g) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(code).toContain("window.fetch(EPISODE_JSON_PATH");
+    expect(code).toContain("var EPISODE_JSON_PATH = '/episode.json?episode='");
+  });
+
+  it("has no Join_Panel reference and no submit listener", () => {
+    expect(code.toLowerCase()).not.toMatch(/join[-_ ]?panel|#join|id=.join/);
+    expect(code).not.toMatch(/['"]submit['"]/);
   });
 
   it("never assigns innerHTML", () => {

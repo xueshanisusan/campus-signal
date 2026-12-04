@@ -12,6 +12,12 @@ const PAGE_TEXT: PageText = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: WEB_CONFIG.extraSections,
+  navLinks: WEB_CONFIG.navLinks,
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 };
 
 // Strings biased toward markup characters and literal script tags.
@@ -97,7 +103,7 @@ describe("Page_Renderer structure", () => {
         const published = renderPage({ kind: "published", episode }, PAGE_TEXT);
         expect(countOf(published, "<h1")).toBe(1);
         expect(countOf(published, "<audio controls")).toBe(1);
-        expect(countOf(published, "<h2")).toBe(episode.stories.length);
+        expect(countOf(published, "<h2")).toBe(episode.stories.length + 1); // plus the Team section heading
 
         const empty = renderPage({ kind: "empty" }, PAGE_TEXT);
         expect(countOf(empty, "<h1")).toBe(1);

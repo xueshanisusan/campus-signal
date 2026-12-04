@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { ARCHIVE_LIST_SIZE } from "../config/index.js";
+import { ARCHIVE_DIR, ARCHIVE_INDEX_FILE, parseArchiveIndex } from "../publish/archive-index.js";
 import { type EpisodeJson, parseEpisode } from "../publish/episode-json.js";
 import { EPISODE_JSON_FILE, EPISODE_MP3_FILE } from "../publish/publish.js";
 import type { Result } from "../types.js";
@@ -49,4 +51,88 @@ export function loadEpisode(dataDir: string): Result<PublishedEpisode, EpisodeLo
   if (size === 0) return { ok: false, error: { kind: "empty-mp3" } };
 
   return { ok: true, value: { episode: parsed.value, mp3Path, mp3SizeBytes: size } };
+}
+
+export type ListedEpisode = {
+  /** Archive_Entry.id (YYYY-MM-DD). */
+  id: string;
+  episode: EpisodeJson;
+  durationSeconds: number;
+  storyCount: number;
+};
+
+export type ArchiveLoadError = { kind: string; field?: string };
+
+export type ListedEpisodesResult = {
+  episodes: ListedEpisode[];
+  indexError?: ArchiveLoadError;
+  skipped: { id: string; kind: string }[];
+};
+
+/**
+ * Reads the Archive_Index and, for each approved entry, its Archive_Copy. Entries whose
+ * copy is missing, unparsable or has an empty MP3 are skipped. Never throws. Returns at
+ * most ARCHIVE_LIST_SIZE episodes in index order (newest first). A missing index is an
+ * empty list without an error.
+ */
+export function loadListedEpisodes(dataDir: string): ListedEpisodesResult {
+  const result: ListedEpisodesResult = { episodes: [], skipped: [] };
+  try {
+    let text: string;
+    try {
+      text = readFileSync(join(dataDir, ARCHIVE_DIR, ARCHIVE_INDEX_FILE), "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return result;
+      result.indexError = { kind: "io-error" };
+      return result;
+    }
+    const index = parseArchiveIndex(text);
+    if (!index.ok) {
+      result.indexError = { kind: index.error.kind, field: index.error.field };
+      return result;
+    }
+    for (const entry of index.value.entries) {
+      if (entry.status !== "approved") continue;
+      if (result.episodes.length >= ARCHIVE_LIST_SIZE) break;
+      const loaded = loadArchiveCopy(dataDir, entry.id);
+      if (!loaded.ok) {
+        result.skipped.push({ id: entry.id, kind: loaded.error });
+        continue;
+      }
+      result.episodes.push({
+        id: entry.id,
+        episode: loaded.value,
+        durationSeconds: entry.durationSeconds,
+        storyCount: entry.storyCount,
+      });
+    }
+  } catch {
+    result.indexError = { kind: "io-error" };
+  }
+  return result;
+}
+
+function loadArchiveCopy(dataDir: string, id: string): Result<EpisodeJson, string> {
+  // `id` came from a parsed index (validated YYYY-MM-DD), never from a request.
+  const dir = join(dataDir, ARCHIVE_DIR, id);
+  let text: string;
+  try {
+    text = readFileSync(join(dir, EPISODE_JSON_FILE), "utf8");
+  } catch {
+    return { ok: false, error: "missing-copy" };
+  }
+  const parsed = parseEpisode(text);
+  if (!parsed.ok) return { ok: false, error: "invalid-copy" };
+  try {
+    const st = statSync(join(dir, EPISODE_MP3_FILE));
+    if (!st.isFile() || st.size === 0) return { ok: false, error: "empty-mp3" };
+  } catch {
+    return { ok: false, error: "empty-mp3" };
+  }
+  return { ok: true, value: parsed.value };
+}
+
+/** Exact string-equality lookup by id; never builds a path from `id`. */
+export function findListedEpisode(listed: readonly ListedEpisode[], id: string): ListedEpisode | undefined {
+  return listed.find((e) => e.id === id);
 }

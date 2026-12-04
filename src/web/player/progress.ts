@@ -58,6 +58,30 @@ export function progressToKnobDegrees(progress: number): number {
   return KNOB_START_DEGREES + (KNOB_END_DEGREES - KNOB_START_DEGREES) * p;
 }
 
+/** Knob rotation for the first listed episode, in degrees. */
+const KNOB_FIRST_ITEM_DEGREES = -80;
+
+/** Knob rotation for the last listed episode, in degrees. */
+const KNOB_LAST_ITEM_DEGREES = 80;
+
+/**
+ * Maps the selected episode's position in the list to a knob rotation.
+ * @param count Number of listed episodes, unitless (non-integer or non-finite is treated as 0).
+ * @param selectedIndex Zero-based index of the selected episode in list order, or undefined for none.
+ * @returns Degrees: evenly spaced from -80 to 80 in list order, 0 for a single item,
+ *   and the "no channel" rest angle (-120) when the list is empty or nothing valid is selected.
+ */
+export function knobAngleForSelection(count: number, selectedIndex: number | undefined): number {
+  if (!Number.isInteger(count) || count <= 0) return KNOB_START_DEGREES;
+  if (selectedIndex === undefined || !Number.isInteger(selectedIndex)) return KNOB_START_DEGREES;
+  if (selectedIndex < 0 || selectedIndex >= count) return KNOB_START_DEGREES;
+  if (count === 1) return 0;
+  return (
+    KNOB_FIRST_ITEM_DEGREES +
+    ((KNOB_LAST_ITEM_DEGREES - KNOB_FIRST_ITEM_DEGREES) * selectedIndex) / (count - 1)
+  );
+}
+
 /**
  * Maps playback progress to a fixed-width odometer string.
  * @param progress Playback fraction, unitless, 0..1 (clamped).
@@ -84,6 +108,9 @@ export function formatTime(seconds: number): string {
   const rest = total % 60;
   return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
+
+/** Duration as minutes and seconds ("m:ss"); the same implementation as `formatTime`. */
+export { formatTime as formatMinutesSeconds };
 
 /** Spells a whole number of seconds as words, e.g. "1 minute 5 seconds". */
 function spellDuration(totalSeconds: number): string {

@@ -33,9 +33,9 @@ const ROUTES: ReadonlyMap<string, RouteFn> = new Map<string, RouteFn>([
   ['/player.js', asset('/player.js')],
 ]);
 
-function pathnameOf(url: string | undefined): string | null {
+function parseUrl(url: string | undefined): URL | null {
   try {
-    return new URL(url ?? '/', 'http://x').pathname;
+    return new URL(url ?? '/', 'http://x');
   } catch {
     return null;
   }
@@ -55,7 +55,8 @@ export function createRequestHandler(
     const requestId = randomUUID();
     const startedAt = now();
     const method = (req.method ?? 'GET').toUpperCase();
-    const pathname = pathnameOf(req.url);
+    const parsedUrl = parseUrl(req.url);
+    const pathname = parsedUrl === null ? null : parsedUrl.pathname;
     const routeFn = pathname === null ? undefined : ROUTES.get(pathname);
     const route = routeFn !== undefined && pathname !== null ? pathname : 'other';
 
@@ -63,6 +64,7 @@ export function createRequestHandler(
     let status = 0;
     let rangeFields: { rangeStart?: number; rangeEnd?: number } = {};
     let logged = false;
+    let episodeId: string | undefined;
 
     const abort = new AbortController();
     res.on('close', () => {
@@ -80,6 +82,7 @@ export function createRequestHandler(
         bytesSent,
         requestId,
         ...rangeFields,
+        ...(episodeId !== undefined ? { episodeId } : {}),
       });
     };
     res.on('finish', writeLog);
@@ -95,6 +98,7 @@ export function createRequestHandler(
         headers: req.headers,
         dataDir: options.dataDir,
         config: options.config,
+        url: parsedUrl ?? new URL('http://x/'),
         signal: abort.signal,
       };
       if (routeFn === undefined) return notFound(ctx);
@@ -125,10 +129,26 @@ export function createRequestHandler(
           ...(field !== undefined ? { field } : {}),
         });
       }
+      if (result.archiveLog) {
+        for (const s of result.archiveLog.skipped) {
+          logger.info('archive-entry-skipped', { route, requestId, episodeId: s.id, kind: s.kind });
+        }
+        if (result.archiveLog.indexError) {
+          const { kind, field } = result.archiveLog.indexError;
+          logger.info('archive-index-error', {
+            route,
+            requestId,
+            kind,
+            ...(field !== undefined ? { field } : {}),
+          });
+        }
+      }
       rangeFields = {
         ...(result.rangeStart !== undefined ? { rangeStart: result.rangeStart } : {}),
         ...(result.rangeEnd !== undefined ? { rangeEnd: result.rangeEnd } : {}),
       };
+
+      episodeId = result.episodeId;
 
       status = result.status;
       try {

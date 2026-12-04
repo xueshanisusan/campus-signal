@@ -217,8 +217,8 @@ A reference such as 11.9 means criterion 9 of Requirement 11.
 1. WHEN an Episode is built, THE Publisher SHALL write the MP3 and the Episode_JSON to local disk.
 2. THE Episode_JSON SHALL contain `generatedFor` as a campus-local date in Campus_Timezone, the Selected_Set item IDs, and for each story its `guid`, title and Story_Script.
 3. THE Publisher SHALL write each file to a temporary name and rename it, so that a reader never sees a partial file.
-4. THE Publisher SHALL write the MP3 before the Episode_JSON, so that published JSON never references a missing MP3.
-5. THE Publisher SHALL be the only component that writes Episode files.
+4. THE Publisher SHALL write the Archive_Copy and its Archive_Index entry before the Latest_Pair, and within each of the two groups SHALL write the MP3 first and then the Episode_JSON, so that published JSON never references a missing MP3 and the Archive_Index never references a missing file (`episode-archive` Requirements 1.9 and 3.1).
+5. THE Publisher SHALL be the only component that writes Episode files and archive files, and the Backfill_Script of the `episode-archive` spec SHALL write them through the Publisher.
 6. THE Pipeline SHALL import nothing from the web player or telephony modules.
 7. FOR ALL objects that conform to the Episode_JSON_Schema referenced in criterion 10.8, serializing then parsing then serializing SHALL produce an equivalent object (round-trip property).
 8. IF the Episode_JSON read from disk does not match the Episode_JSON schema, THEN THE parser SHALL return a typed error naming the invalid field.
@@ -325,8 +325,8 @@ A reference such as 11.9 means criterion 9 of Requirement 11.
 #### Acceptance Criteria
 
 1. THE production build SHALL run from the cron entry point `scripts/build-briefing.ts` against the production Feed, once per campus per day and again whenever the Selected_Set changes (Requirement 11).
-2. THE Pipeline SHALL make TTS calls only inside a build started by `scripts/build-briefing.ts`.
-3. WHEN a Request_Handler answers a request, THE Request_Handler SHALL serve only the Published_Files and SHALL make no TTS call and no LLM call.
+2. THE Pipeline SHALL make TTS calls only inside a build started by `scripts/build-briefing.ts`, or inside a run of the Backfill_Script (`scripts/backfill-archive.ts`), the second batch entry point, which MAY spend TTS only under Requirements 4 and 6 of the `episode-archive` spec (production engines, `--confirm-spend`, call cap, shared build lock).
+3. WHEN a Request_Handler answers a request, THE Request_Handler SHALL serve only the Published_Files (including Archive_Copies of Listed_Episodes) and SHALL make no TTS call and no LLM call.
 4. THE test suite SHALL include a test in which every Request_Handler that exists is built with a TTS_Adapter and an LLM adapter that throw when called, and in which each handler still serves the published Episode.
 5. WHEN the new Selected_Set equals the stored Selected_Set, THE Pipeline SHALL make no TTS call (cost guard; see 11.3).
 6. IF the Pipeline decides before synthesis to publish nothing (empty selection, no Survivor, final script under 150 words, or final script over the Length_Budget), THEN THE Pipeline SHALL make no TTS call.

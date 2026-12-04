@@ -60,11 +60,18 @@ const textArb: fc.Arbitrary<PageText> = fc.record({
     outletName: nonEmptyHostileArb,
     tagline: nonEmptyHostileArb,
     frequencyLabel: nonEmptyHostileArb,
+    frequencyFictionalMarker: nonEmptyHostileArb,
   }),
   pageTitle: fc.constant(WEB_CONFIG.pageTitle),
   emptyStateMessage: fc.constant(WEB_CONFIG.emptyStateMessage),
   audioLabel: fc.constant(WEB_CONFIG.audioLabel),
   extraSections: fc.array(extraSectionArb, { maxLength: 2 }),
+  navLinks: fc.constant(WEB_CONFIG.navLinks),
+  team: fc.constant(WEB_CONFIG.team),
+  teamNote: fc.constant(WEB_CONFIG.teamNote),
+  joinPanelText: fc.constant(WEB_CONFIG.joinPanelText),
+  listedEpisodes: fc.constant([]),
+  transmissionLogNote: fc.constant(""),
 });
 
 /** Same shape with every hostile value replaced by a fixed benign word. */
@@ -77,18 +84,19 @@ function neutralize(episode: EpisodeJson, text: PageText): { episode: EpisodeJso
     },
     text: {
       ...text,
-      brand: { title: "The Campus Signal", outletName: "x", tagline: "x", frequencyLabel: "x" },
+      brand: { title: "The Campus Signal", outletName: "x", tagline: "x", frequencyLabel: "x", frequencyFictionalMarker: "x" },
       extraSections: text.extraSections.map((s) => ({ heading: "x", paragraphs: s.paragraphs.map(() => "x") })),
     },
   };
 }
 
 const TITLE_TEXT: PageText = {
-  brand: { title: "", outletName: "x", tagline: "x", frequencyLabel: "" },
+  brand: { title: "", outletName: "x", tagline: "x", frequencyLabel: "", frequencyFictionalMarker: "" },
   pageTitle: WEB_CONFIG.pageTitle,
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: [],
+  navLinks: WEB_CONFIG.navLinks, team: WEB_CONFIG.team, teamNote: WEB_CONFIG.teamNote, joinPanelText: WEB_CONFIG.joinPanelText, listedEpisodes: [], transmissionLogNote: "",
 };
 const countOf = (html: string, needle: string): number => html.split(needle).length - 1;
 const countScripts = (html: string): number => (html.toLowerCase().match(/<script/g) ?? []).length;

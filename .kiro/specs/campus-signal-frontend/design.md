@@ -16,14 +16,28 @@ The six open questions in requirements.md are **not** blocking design, per the u
 
 | # | Question | Decision for this design | Reversal path |
 |---|---|---|---|
-| D1 | Branding | **Decided by the product owner.** Use the existing `CAMPUS_NAME` config (`"City College of New York"`) as `Brand_Text.outletName`, a new `Brand_Text.tagline` constant in `src/config/`, and `Brand_Text.frequencyLabel = ""` (empty, so Requirement 3.5 makes the renderer omit it). This avoids inventing a frequency and avoids the fictional "Campus Public Radio 101.5 FM" string. The tagline may refer to the Bunker B-12 tone and must not name an outlet (Requirement 3.4). Only the tagline wording is still to be supplied by the product owner; it is a content to-do and does not block implementation. | Edit the three `Brand_Text` constants in `src/config/index.ts`; no code change. |
+| D1 | Branding | **Decided by the product owner.** Use the existing `CAMPUS_NAME` config (`"City College of New York"`) as `Brand_Text.outletName`, a new `Brand_Text.tagline` constant in `src/config/`, and `Brand_Text.frequencyLabel = ""` (empty, so Requirement 3.5 makes the renderer omit it). This avoids inventing a frequency and avoids the fictional "Campus Public Radio 101.5 FM" string. The tagline may refer to the Bunker B-12 tone and must not name an outlet (Requirement 3.4). Only the tagline wording is still to be supplied by the product owner; it is a content to-do and does not block implementation. Update from `episode-archive` (21.1 to 21.6): `frequencyLabel` is now `BRAND_FREQUENCY_LABEL` ("101.5 FM"), rendered only with a visible "fictional" marker; an empty value still omits it. | Edit the three `Brand_Text` constants in `src/config/index.ts`; no code change. |
 | D2 | Transcript visibility | **Decided.** Always visible (not inside `<details>`), per Requirement 2.9 (and 5.2). This is the only option consistent with product.md's "audio and text must independently be sufficient" rule, since a collapsed disclosure would make the text require an extra interaction on top of "no screen needed". | Wrap the story list in `<details open>` in `render.ts`; one template change. |
-| D3 | Episode list | **Decided.** Show only the single current Published_Episode. No "Transmission Log" of other episodes, per Requirement 1.4. A past-episodes list is deferred to a separate future spec, `episode-archive`. | In `episode-archive`, the publish layer stores dated copies under `data/episodes/<generatedFor>/` with an index, while the latest pair stays as `episode.json` and `episode.mp3`. This design is then amended to add the web list; the renderer contract for the current episode does not change. |
+| D3 | Episode list | **SUPERSEDED by the `episode-archive` spec.** The original decision showed only the single current Published_Episode, with no "Transmission Log" (old Requirement 1.4), and deferred a past-episodes list to `episode-archive`. That spec is now accepted: the page lists the Listed_Episodes in a Transmission_Log, selects one through `?episode=<id>`, and plays it in one Shared_Player (`episode-archive` Requirements 7 to 11 and 18). | Original reversal path, now carried out by `episode-archive`: the publish layer stores dated copies under `data/episodes/<generatedFor>/` with an index, while the latest pair stays as `episode.json` and `episode.mp3`. This design is then amended to add the web list; the renderer contract for the current episode does not change. |
 | D4 | File location | Serve Frontend static files from `src/web/assets/` (new directory: `signal.css`, `player.js`), not from `campus-signal/`. Rationale: `campus-signal/` is the Design_Source scratch folder containing `serve.py`, `.wav` placeholders and the archived prototype `index.html`; Requirement 11.2 requires those to not ship. Keeping the real Asset_Dir under `src/web/` keeps it inside the layered `src/` tree (Requirement 11.1) next to the code that serves it, and lets the existing `tsconfig.json` `include` and the import-boundary test (`src/web/read-only.test.ts`) reach it without new config. `campus-signal/` itself is left in place as a historical design reference (not deleted, since it is useful provenance for this spec) but is never read by the Web_Service. | Point `ASSET_DIR` config at a different directory; one constant. |
 | D5 | Phone number | **Decided.** Not shown on the page (Requirement 2.8). The phone webhook is out of scope for this spec (requirements.md, Introduction) and no number is decided yet. | Add a `Brand_Text.phoneNumber` field and one line of markup once a number exists. |
-| D6 | Removed sections | Drop "Join the Signal" (sign-up form) entirely; Requirement 2.6 forbids any form or personal-data control, config-sourced or not. "Broadcast Team", "Bunker B-12" specifications and the testimonial screen are **omitted by default** and may be rendered only when filled with text from `src/config/` (Requirement 2.2). `WebConfig.extraSections` defaults to an empty list, so no such section appears and no team, spec or testimonial is invented. A section appears only when a maintainer adds a config entry with its text. | Add or remove entries in `WebConfig.extraSections`; each section is an independent template fragment, no code change. |
+| D6 | Removed sections | **Superseded by the `episode-archive` spec** (Requirements 13 to 15 and 21.7): "Why Listen?", "Broadcast Team" (Fictional_Team) and "Bunker B-12" are restored with config text, "Join the Signal" returns as a non-functional Join_Panel with no form or input, and the testimonial stays dropped. Original decision: Drop "Join the Signal" (sign-up form) entirely; Requirement 2.6 forbids any form or personal-data control, config-sourced or not. "Broadcast Team", "Bunker B-12" specifications and the testimonial screen are **omitted by default** and may be rendered only when filled with text from `src/config/` (Requirement 2.2). `WebConfig.extraSections` defaults to an empty list, so no such section appears and no team, spec or testimonial is invented. A section appears only when a maintainer adds a config entry with its text. | Add or remove entries in `WebConfig.extraSections`; each section is an independent template fragment, no code change. |
 
 These six rows are the record Requirement 10.2 asks for: each decision is written next to its question, and D1–D6 above are cross-referenced from the components below.
+
+### Amendments by the `episode-archive` spec
+
+The `episode-archive` spec (its Requirement 18) amends this design as follows. Where the text below still describes the single-episode page, these points take precedence.
+
+- The page lists the Listed_Episodes in a Transmission_Log and renders the Selected_Episode's Ticker, Episode_Facts and Transcript. The single `<audio>` `src` is `/episode.mp3` or `/episode.mp3?episode=<id>`.
+- The Shared_Player is the fixed bottom player bar (`episode-archive` 21.8 to 21.12). It replaces the earlier inline player placed before the Transcript. The page reserves bottom space equal to the bar height and sets `scroll-padding-bottom`.
+- The top bar carries in-page anchor links only (`episode-archive` 21.10 and 21.11). This replaces the earlier rule that the page has no navigation links.
+- Heading levels: `<h1>`, section headings at `<h2>`, card, member and Transcript story headings below them without skipping a level. Story headings are counted inside the Transcript region only.
+- The route table is unchanged. The `episode` query value is only a lookup key against the Archive_Index (`episode-archive` Requirement 9) and never builds a file path.
+- The Player_Script may make one same-origin `GET` of `/episode.json?episode=<id>` besides the audio load (`episode-archive` 11.9) and places the knob and channel lamps from the list (`episode-archive` Requirement 16).
+- The Web_Service may import the read-side archive modules (`parseEpisode`, `parseArchiveIndex`, their types and file name constants) and no publish write function (`episode-archive` 17.8).
+- The size budget of 150 KB applies to a page with five Listed_Episodes (`episode-archive` 17.6).
+- `campus-signal/index.html` stays in the repository as the visual reference; `serve.py`, `audio/` and `.wav` files stay outside the Asset_Dir.
 
 ## Architecture
 
@@ -97,7 +111,7 @@ export function renderPage(input: RenderInput, text: PageText): string; // rewri
 ```
 
 `renderPage` keeps its signature shape (still two arguments, still pure, still a single string return) but its output changes:
-- One `<main>` containing, in order: the audio player markup, then one `<h2>` + `<p>` per story (Transcript), matching Requirement 6.3.
+- One `<main>` containing the Transmission_Log, then one heading + `<p>` per story (Transcript) of the Selected_Episode, with the Shared_Player (fixed bottom bar) before the Transcript in document order, matching Requirement 6.3 as amended by `episode-archive` 18.24.
 - A Decorative_Layer block (windshield SVG, instrument cluster SVG, tuner) copied from the Design_Source as **static, fixed markup** (no per-request data), wrapped in `aria-hidden="true"` (Requirement 6.4), placed before `<main>` in document order but excluded from the reading order by the `aria-hidden` wrapper, satisfying Requirement 6.3's "before" constraint (6.3 only constrains the audio/Transcript relative order and both being inside one `<main>`; the decorative wrapper sits outside `<main>` and is hidden).
 - A Ticker built from `episode.stories.map(s => s.title)`, `aria-hidden="true"` (Requirement 6.13), with no duplicated marquee copy needed since the stylesheet, not inline duplicated markup, drives any scrolling CSS animation and `prefers-reduced-motion` turns it off (Requirement 8.1).
 - Native `<audio controls preload="metadata" aria-label=... src="/episode.mp3">` exactly once (Requirement 1.2, 5.1).
@@ -213,9 +227,9 @@ No new persisted data model. `EpisodeJson` (`src/publish/episode-json.ts`) is un
 
 ### Property 1: Published page has fixed structural shape regardless of episode content
 
-For any `EpisodeJson` value and any `PageText` value, `renderPage({ kind: "published", episode }, text)` contains exactly one `<h1>`, exactly one `<audio controls` element whose `src` is `/episode.mp3`, exactly one `<h2>` per story in `episode.stories`, exactly one Ticker entry per story, and no heading level higher than `<h2>`.
+For any `EpisodeJson` value and any `PageText` value, `renderPage({ kind: "published", episode }, text)` contains exactly one `<h1>`, exactly one `<audio controls` element whose `src` is `/episode.mp3` or `/episode.mp3?episode=<id>`, exactly one story heading per story in `episode.stories` counted inside the Transcript region only, exactly one Ticker entry per story, and no skipped heading level (amended by `episode-archive` 18.14 and 18.22).
 
-**Validates: Requirements 1.2, 1.4, 2.3, 6.2, 9.2**
+**Validates: Requirements 1.2, 2.3, 6.2, 9.2**
 
 ### Property 2: Rendered output contains no reference to the Design_Source's fictional assets
 
@@ -229,15 +243,15 @@ For any `EpisodeJson` value (including adversarial strings containing `<script>`
 
 **Validates: Requirements 5.6, 5.7, 2.4**
 
-### Property 4: Audio precedes the Transcript inside one `<main>`
+### Property 4: The Shared_Player precedes the Transcript in document order
 
-For any published `EpisodeJson`, the index of the single `<audio` tag is lower than the index of the first story `<h2>` tag, and both the `<audio` tag and every story `<h2>`/`<p>` pair appear between the page's `<main>` and `</main>` tags.
+For any published `EpisodeJson`, the index of the single `<audio` tag is lower than the index of the first story heading in the Transcript region, and the Transmission_Log and every story heading/`<p>` pair appear between the page's `<main>` and `</main>` tags (amended by `episode-archive` 18.24: the player is the fixed bottom bar, which precedes the Transcript in document order but is not required to sit inside `<main>`).
 
 **Validates: Requirements 6.3**
 
 ### Property 5: Empty frequency label removes the frequency element and its container
 
-For any `Brand` value, if `frequencyLabel` is the empty string then the rendered page (published or empty) contains no frequency-label element, no frequency container, and no empty or hidden placeholder in their place; if `frequencyLabel` is non-empty, the rendered page contains that escaped value exactly once, inside the frequency container.
+For any `Brand` value, if `frequencyLabel` is the empty string then the rendered page (published or empty) contains no frequency-label element, no fictional marker, no frequency container, and no empty or hidden placeholder in their place; if `frequencyLabel` is non-empty, the rendered page contains that escaped value only in frequency containers, each with the fictional marker (amended by `episode-archive` 18.11 and 21.2: the label appears in the top bar, the hero pill and the player bar label, so "exactly once" no longer applies).
 
 **Validates: Requirements 3.5**
 

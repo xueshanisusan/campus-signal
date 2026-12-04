@@ -12,6 +12,12 @@ const PAGE_TEXT: PageText = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: [],
+  navLinks: WEB_CONFIG.navLinks,
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 };
 
 // Strings biased toward markup characters, headings and literal script tags.
@@ -58,9 +64,9 @@ describe("Page_Renderer structure (published)", () => {
         expect(countOf(html, "<audio controls")).toBe(1);
         expect(countOf(html, 'src="/episode.mp3"')).toBe(1);
         expect(countOf(html, '<audio controls id="episode-audio" preload="metadata"')).toBe(1);
-        expect(countOf(html, "<h2")).toBe(episode.stories.length);
+        expect(countOf(html, "<h2")).toBe(episode.stories.length + 1); // plus the Team section heading
         expect(tickerEntryCount(html)).toBe(episode.stories.length);
-        expect(html).not.toMatch(/<h[3-6][\s>]/);
+        expect(html).not.toMatch(/<h[4-6][\s>]/); // h3 is used by the Team members
       }),
       { numRuns: PROPERTY_TEST_RUNS },
     );

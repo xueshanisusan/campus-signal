@@ -54,7 +54,7 @@ function harness(overrides: { llm?: FakeLlm; tts?: TtsAdapter; deadlineSignal?: 
 }
 
 const events = (name: string): Line[] => lines.filter((l) => l.event === name);
-const episodeFiles = (): string[] => readdirSync(dir).filter((f) => f !== "build.lock");
+const episodeFiles = (): string[] => readdirSync(dir).filter((f) => f !== "build.lock" && f !== "episodes");
 
 beforeEach(() => {
   const root = mkdtempSync(join(tmpdir(), "run-lock-deadline-"));

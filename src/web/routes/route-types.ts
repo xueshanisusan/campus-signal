@@ -16,7 +16,34 @@ export type RouteResult = {
   rangeEnd?: number;
   /** Set when the episode loader failed, for logging. */
   loadError?: RouteLoadError;
+  /** Set only when the `episode` query value matched a Listed_Episode, for logging. */
+  episodeId?: string;
+  /** Archive problems seen while listing, for logging only. Never changes the response. */
+  archiveLog?: ArchiveLog;
 };
+
+export type ArchiveLog = {
+  skipped: { id: string; kind: string }[];
+  indexError?: RouteLoadError;
+};
+
+/** Returns an ArchiveLog only when there is something to report. */
+export function archiveLogOf(listed: {
+  skipped: { id: string; kind: string }[];
+  indexError?: RouteLoadError;
+}): ArchiveLog | undefined {
+  if (listed.skipped.length === 0 && listed.indexError === undefined) return undefined;
+  return {
+    skipped: listed.skipped,
+    ...(listed.indexError !== undefined ? { indexError: listed.indexError } : {}),
+  };
+}
+
+/** Attach an ArchiveLog to a result when present. */
+export function withArchiveLog(result: RouteResult, log: ArchiveLog | undefined): RouteResult {
+  if (log !== undefined) result.archiveLog = log;
+  return result;
+}
 
 export type RouteContext = {
   /** Upper-case HTTP method, e.g. GET or HEAD. */
@@ -24,9 +51,16 @@ export type RouteContext = {
   headers: IncomingHttpHeaders;
   dataDir: string;
   config: WebConfig;
+  /** Request URL, parsed once in the handler. Routes read `searchParams` only. */
+  url: URL;
   /** Set when the client aborts; routes streaming a body should stop. */
   signal?: AbortSignal;
 };
+
+/** 404 for an `episode` value that is invalid, unmatched or not approved. */
+export function episodeNotFound(ctx: RouteContext): RouteResult {
+  return jsonResult(404, { error: 'episode-not-found' }, {}, ctx.method === 'HEAD');
+}
 
 /** Build a JSON response with Content-Type and Content-Length set. */
 export function jsonResult(

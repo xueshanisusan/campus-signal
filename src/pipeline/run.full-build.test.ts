@@ -130,7 +130,7 @@ describe("runPipeline full builds against synthetic-3-items.xml", () => {
   }
 
   const drops = (): Record<string, unknown>[] => lines.filter((l) => l.event === "story-dropped");
-  const files = (): string[] => readdirSync(dir).sort();
+  const files = (): string[] => readdirSync(dir).filter((f) => f !== "episodes").sort();
   const episode = () => {
     const parsed = parseEpisode(readFileSync(join(dir, "episode.json"), "utf8"));
     if (!parsed.ok) throw new Error("episode.json invalid");

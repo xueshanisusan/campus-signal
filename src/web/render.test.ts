@@ -9,6 +9,12 @@ const TEXT = {
   emptyStateMessage: WEB_CONFIG.emptyStateMessage,
   audioLabel: WEB_CONFIG.audioLabel,
   extraSections: WEB_CONFIG.extraSections,
+  navLinks: WEB_CONFIG.navLinks,
+  team: WEB_CONFIG.team,
+  teamNote: WEB_CONFIG.teamNote,
+  joinPanelText: WEB_CONFIG.joinPanelText,
+  listedEpisodes: [],
+  transmissionLogNote: "",
 };
 
 const EPISODE: EpisodeJson = {
@@ -33,14 +39,15 @@ describe("renderPage published", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 
-  it("puts the audio element before the transcript, both inside <main> (2.1, 2.3)", () => {
+  it("puts the audio element in the fixed player bar before the transcript, which is inside <main> (21.8, 21.12)", () => {
     const html = published();
     const mainStart = html.indexOf("<main");
     const mainEnd = html.indexOf("</main>");
     const audio = html.indexOf("<audio");
     const transcript = html.indexOf("<h2>");
     expect(mainStart).toBeGreaterThanOrEqual(0);
-    expect(audio).toBeGreaterThan(mainStart);
+    expect(html.indexOf('class="player-bar" id="player"')).toBeLessThan(audio);
+    expect(audio).toBeLessThan(mainStart);
     expect(transcript).toBeGreaterThan(audio);
     expect(html.indexOf("</audio>")).toBeLessThan(transcript);
     expect(transcript).toBeLessThan(mainEnd);
@@ -108,7 +115,7 @@ describe("renderPage forbidden content and accessibility (2.8, 2.9, 13.2, 13.3, 
     const mainStart = html.indexOf("<main");
     const mainEnd = html.indexOf("</main>");
     const h2s = [...html.matchAll(/<h2[ >]/g)].map((m) => m.index ?? -1);
-    expect(h2s.length).toBe(EPISODE.stories.length);
+    expect(h2s.length).toBe(EPISODE.stories.length + 1); // plus the Team section heading
     for (const i of h2s) {
       expect(i).toBeGreaterThan(mainStart);
       expect(i).toBeLessThan(mainEnd);
@@ -135,7 +142,7 @@ describe("renderPage brand heading", () => {
       expect(h1).toContain('<span class="lit">Sign</span><span class="al"><span class="al-dark">al</span><span class="al-lit lit" aria-hidden="true">al</span>');
       expect(strip(h1)).toBe("The Campus Signal");
       expect(html).toContain(`<title>The Campus Signal</title>`);
-      expect(html).toContain(`<span class="pill">${WEB_CONFIG.brand.outletName}</span>`);
+      expect(html).toContain(`<span class="pill">${WEB_CONFIG.brand.outletName} · <span class="freq">`);
       expect(html).toContain("CAMPUS SIGNAL</text>");
     }
   });

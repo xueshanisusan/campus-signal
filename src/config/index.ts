@@ -132,8 +132,153 @@ export const BRIEFING_DEFAULT_DATA_DIR = "./data";
  */
 export const BRAND_TAGLINE = "Bulletins from the bunker, in about two minutes.";
 
-/** Frequency label shown on the dial (text, e.g. "101.5 FM"). Empty means the element and its container are omitted. */
-export const BRAND_FREQUENCY_LABEL = "";
+/** Frequency label shown with a fictional marker in the top bar, hero pill and player bar (text, e.g. "101.5 FM"). Empty omits both. The only definition; never spoken in audio. */
+export const BRAND_FREQUENCY_LABEL = "101.5 FM";
+
+/** Marker text shown next to the frequency label (text, e.g. "fictional"). */
+export const BRAND_FREQUENCY_FICTIONAL_MARKER = "fictional";
+
+/** Number of episodes the Transmission_Log shows and the Backfill_Script aims for (count). */
+export const ARCHIVE_LIST_SIZE = 5;
+
+/** How far back the Backfill_Script will look for a Candidate_Date (days). */
+export const BACKFILL_MAX_AGE_DAYS = 30;
+
+/** Safety cap on Candidate_Dates processed in one Backfill_Script run (count). */
+export const BACKFILL_MAX_DATES_TRIED = 20;
+
+/** Low end of the per-episode Seed TTS cost estimate (US dollars). */
+export const SEED_COST_PER_EPISODE_MIN_USD = 0.15;
+
+/** High end of the per-episode Seed TTS cost estimate (US dollars). */
+export const SEED_COST_PER_EPISODE_MAX_USD = 0.3;
+
+/** Product ceiling on episode length, independent of the Length_Budget word caps (seconds). */
+export const EPISODE_LENGTH_CEILING_SECONDS = 120;
+
+/** In-page navigation links, label plus in-page href; empty renders no nav (text pairs). */
+export const NAV_LINKS: readonly { label: string; href: string }[] = [
+  { label: "Episodes", href: "#episodes" },
+  { label: "Team", href: "#team" },
+  { label: "Join", href: "#join" },
+];
+
+/** The two Fictional_Team members: name, role and a Bunker B-12-toned biography (text). Names no outlet. */
+export const FICTIONAL_TEAM: readonly { name: string; role: string; bio: string }[] = [
+  {
+    name: "Harlan Voss",
+    role: "Chief Announcer",
+    bio: "Harlan has read the bulletins since the lights went out. Every night he sits down before the microphone, steadies the dial, and reads what the bunker needs to hear.",
+  },
+  {
+    name: "Dr. Edda Marlowe",
+    role: "Signal Engineer",
+    bio: "Edda keeps the transmitter alive with solder, patience and spare tubes. If the static thins and the voice comes through, that is her work.",
+  },
+];
+
+/** Visible note shown under the Team section heading (text). */
+export const TEAM_FICTIONAL_NOTE = "These hosts are fictional characters created for this project.";
+
+/** Join_Panel text (text). The panel is decoration only; it is not active yet. */
+export const JOIN_PANEL_TEXT: { heading: string; body: string; inactiveNote: string } = {
+  heading: "Join the Signal",
+  body: "Soon you will be able to send word to the bunker and join the broadcast crew.",
+  inactiveNote: "Not active yet: season 2",
+};
+
+/** Source phrase used in page text wherever the news origin is mentioned (text). Built from CAMPUS_SHORT_NAME; names no outlet. */
+export const NEWS_SOURCE_PHRASE = `from around ${CAMPUS_SHORT_NAME}`;
+
+/** One card of the "Why Listen?" section (text). */
+export type WhyListenCard = { title: string; body: string };
+
+/** Heading of the "Why Listen?" section (text). */
+export const WHY_LISTEN_HEADING = "Why Listen?";
+
+/**
+ * The three "Why Listen?" cards (text), from product.md: audio alone is enough, the length, and traceability.
+ * Numbers are formatted from MIN_EPISODE_SECONDS and EPISODE_LENGTH_CEILING_SECONDS (seconds).
+ */
+export const WHY_LISTEN_CARDS: readonly WhyListenCard[] = [
+  {
+    title: "Audio alone is enough",
+    body: "Every briefing is made to be heard. No screen is needed, so your hands and eyes stay free.",
+  },
+  {
+    title: `${MIN_EPISODE_SECONDS} to ${EPISODE_LENGTH_CEILING_SECONDS} seconds`,
+    body: `One short briefing of the news ${NEWS_SOURCE_PHRASE}, about ${MIN_EPISODE_SECONDS} to ${EPISODE_LENGTH_CEILING_SECONDS} seconds long, in one continuous recording.`,
+  },
+  {
+    title: "Every sentence traceable",
+    body: "Every sentence traces back to the source text. A story that cannot be grounded in that text is dropped.",
+  },
+];
+
+/** Heading of the "Bunker B-12" section (text). */
+export const BUNKER_HEADING = "Bunker B-12";
+
+/** Lead paragraph of the "Bunker B-12" section: how a briefing is made (text). Names no outlet. */
+export const BUNKER_LEAD =
+  `Feeds are read for the news ${NEWS_SOURCE_PHRASE}. Each story is summarized and checked against its source text. ` +
+  "One MP3 is then synthesized and published, and the web page and the phone line play that same file.";
+
+/** One specification row of the "Bunker B-12" section (text). */
+export type SpecRow = { label: string; value: string };
+
+/** Display names of TTS engines for the voice row (text), keyed by engine identifier. */
+export const TTS_ENGINE_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  piper: "Piper",
+  seed: "Seed Audio",
+};
+
+/**
+ * Builds the "Bunker B-12" specification rows (text). Every number is formatted from a named constant.
+ * @param feedCount number of campus feeds (count)
+ * @param ttsEngine TTS engine identifier (text); unknown identifiers are shown as given
+ */
+export function formatBunkerSpecRows(
+  feedCount: number = FEED_URLS.length,
+  ttsEngine: string = TTS_ENGINE,
+): readonly SpecRow[] {
+  const engineName = TTS_ENGINE_DISPLAY_NAMES[ttsEngine] ?? ttsEngine;
+  return [
+    { label: "Campus feeds", value: `${feedCount} ${feedCount === 1 ? "feed" : "feeds"}` },
+    { label: "Length", value: `${MIN_EPISODE_SECONDS} to ${EPISODE_LENGTH_CEILING_SECONDS} seconds` },
+    { label: "Stories", value: `Up to ${STORY_COUNT_CAP}` },
+    { label: "Voice", value: `Synthetic speech (${engineName})` },
+  ];
+}
+
+/** Hero tags (text). Only facts true of this project; no publishing schedule. */
+export const HERO_TAGS: readonly string[] = ["No ads", "No sign-up needed", "Audio only"];
+
+/**
+ * Footer disclaimer sentences (text): outfit, Bunker B-12 setting and Fictional_Team are fictional,
+ * the news is summarized from real campus feeds, and the project is open source.
+ */
+export const FOOTER_DISCLAIMER_LINES: readonly string[] = [
+  "The broadcasting outfit, the Bunker B-12 setting and the hosts are fictional.",
+  `The news itself is summarized from real campus feeds ${NEWS_SOURCE_PHRASE}.`,
+  "This project is open source.",
+];
+
+/**
+ * Footer sentence stating the frequency label is fictional (text). Empty when the label is empty,
+ * so no frequency is mentioned when it is omitted elsewhere.
+ * @param label frequency label (text)
+ */
+export function formatFrequencyDisclaimer(label: string = BRAND_FREQUENCY_LABEL): string {
+  return label === "" ? "" : `The frequency ${label} is ${BRAND_FREQUENCY_FICTIONAL_MARKER}.`;
+}
+
+/**
+ * Transmission_Log note (text), formatted from the number of Listed_Episodes. No fixed number word.
+ * @param count number of Listed_Episodes (count)
+ */
+export function formatTransmissionLogNote(count: number): string {
+  return `${count} most recent ${count === 1 ? "broadcast" : "broadcasts"}, newest first.`;
+}
 
 /** Station brand name shown as the page heading and browser tab title (display text; a station brand, not a campus or news outlet name). */
 export const BRAND_TITLE = "The Campus Signal";
@@ -147,6 +292,8 @@ export type Brand = {
   tagline: string;
   /** Frequency label (text). Empty string omits the element and its container. */
   frequencyLabel: string;
+  /** Marker shown next to the frequency label (text, e.g. "fictional"). Omitted together with an empty label. */
+  frequencyFictionalMarker: string;
 };
 
 /** Config-sourced text block for an optional page section. Plain text only; never a form. */
@@ -163,6 +310,22 @@ export type WebConfig = {
   brand: Brand;
   /** Optional config-sourced sections; empty by default, so none is rendered. */
   extraSections: readonly ExtraSection[];
+  /** In-page navigation links (label plus `#id` href); empty renders no nav. */
+  navLinks: readonly { label: string; href: string }[];
+  /** Fictional_Team members (text). */
+  team: readonly { name: string; role: string; bio: string }[];
+  /** Visible note stating the team is fictional (text). */
+  teamNote: string;
+  /** Join_Panel text (text). */
+  joinPanelText: { heading: string; body: string; inactiveNote: string };
+  /** Hero tags (text). */
+  heroTags: readonly string[];
+  /** "Why Listen?" section text (text). */
+  whyListen: { heading: string; cards: readonly WhyListenCard[] };
+  /** "Bunker B-12" section text (text). */
+  bunker: { heading: string; lead: string; rows: readonly SpecRow[] };
+  /** Footer disclaimer lines, including the frequency disclaimer when a label is set (text). */
+  footerLines: readonly string[];
   /** Directory holding signal.css and player.js (directory path). */
   assetDir: string;
   /** Cache-Control max-age for the stylesheet and player script (seconds). */
@@ -182,8 +345,22 @@ export type WebConfig = {
 };
 
 export const WEB_CONFIG: WebConfig = {
-  brand: { title: BRAND_TITLE, outletName: CAMPUS_NAME, tagline: BRAND_TAGLINE, frequencyLabel: BRAND_FREQUENCY_LABEL },
+  brand: {
+    title: BRAND_TITLE,
+    outletName: CAMPUS_NAME,
+    tagline: BRAND_TAGLINE,
+    frequencyLabel: BRAND_FREQUENCY_LABEL,
+    frequencyFictionalMarker: BRAND_FREQUENCY_FICTIONAL_MARKER,
+  },
   extraSections: [],
+  navLinks: NAV_LINKS,
+  team: FICTIONAL_TEAM,
+  teamNote: TEAM_FICTIONAL_NOTE,
+  joinPanelText: JOIN_PANEL_TEXT,
+  heroTags: HERO_TAGS,
+  whyListen: { heading: WHY_LISTEN_HEADING, cards: WHY_LISTEN_CARDS },
+  bunker: { heading: BUNKER_HEADING, lead: BUNKER_LEAD, rows: formatBunkerSpecRows() },
+  footerLines: [...FOOTER_DISCLAIMER_LINES, formatFrequencyDisclaimer()].filter((l) => l !== ""),
   assetDir: fileURLToPath(new URL("../web/assets", import.meta.url)),
   assetCacheMaxAgeSeconds: 3600, // seconds
   pageTitle: BRAND_TITLE,

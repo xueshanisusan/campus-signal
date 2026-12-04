@@ -21,6 +21,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 - **Empty_State_Message**: The plain text shown on the Web_Player when no Published_Episode exists.
 - **Range_Request**: An HTTP request carrying a `Range` header with a single `bytes=` range.
 - **Request_Log_Line**: One structured JSON log line written per HTTP request, carrying `route`, `status`, `durationMs` and `requestId`.
+- **Archive terms**: Latest_Pair, Archive_Index, Archive_Copy, Listed_Episode, Default_Episode and Selected_Episode have the meanings defined in the `episode-archive` spec, which amends this spec (its Requirement 19). Where this spec says "Published_Episode" for the episode a request serves, that episode is the Selected_Episode.
 - **Web_Config**: Named constants and environment settings for the Web_Service in `src/config/` (port, host, Data_Dir, outlet name, cache lifetime, request timeouts).
 
 ## Requirements
@@ -32,7 +33,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 #### Acceptance Criteria
 
 1. WHEN a client sends `GET /` and a Published_Episode exists, THE Web_Service SHALL respond with status 200, content type `text/html; charset=utf-8` and the Web_Player page.
-2. THE Web_Player SHALL contain one native `<audio>` element with the `controls` attribute and a `src` that points to the Episode_MP3 route.
+2. THE Web_Player SHALL contain one native `<audio>` element with the `controls` attribute and a `src` that points to the Episode_MP3 route: `/episode.mp3` for the Default_Episode, or `/episode.mp3?episode=<id>` for a Listed_Episode selected by id.
 3. THE Web_Player SHALL set the `preload` attribute of the `<audio>` element to `metadata`.
 4. THE Web_Player SHALL render without any client-side JavaScript being required to play the briefing.
 5. THE Web_Player SHALL use no external resources (no third-party scripts, fonts, images, stylesheets or analytics), so that every byte comes from the Web_Service.
@@ -49,8 +50,8 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 2. THE Web_Player SHALL contain exactly one `<h1>` element, and the heading levels below it SHALL not skip a level.
 3. THE Web_Player SHALL place the audio control before the Transcript in document order, and SHALL place both inside a `<main>` element.
 4. THE Web_Player SHALL give the `<audio>` element an accessible name through an `aria-label` attribute or an associated visible label.
-5. THE Web_Player SHALL present the Episode_Facts as text, containing the outlet name and the `generatedFor` date.
-6. THE Web_Player SHALL present the Transcript as text, with one heading per story containing the story `title`, followed by that story's `script`.
+5. THE Web_Player SHALL present the Episode_Facts of the Selected_Episode as text, containing the outlet name and the `generatedFor` date.
+6. THE Web_Player SHALL present the Transcript of the Selected_Episode as text, with one heading per story containing the story `title`, followed by that story's `script`.
 7. THE Web_Player SHALL escape every Episode_JSON value (`title`, `script`, `generatedFor`) for HTML text context before inserting the value into the page.
 8. THE Web_Player SHALL contain no information that is available only through color, images, icons or visual position.
 9. THE Web_Player SHALL be operable with the keyboard alone, using only native focusable elements and no `tabindex` value greater than 0.
@@ -62,11 +63,13 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 
 #### Acceptance Criteria
 
-1. IF no Published_Episode exists, THEN WHEN a client sends `GET /`, THE Web_Service SHALL respond with status 200 and a page containing the Empty_State_Message as visible text.
-2. IF no Published_Episode exists, THEN THE Web_Player SHALL omit the `<audio>` element from the page.
+The empty-state page is served only WHEN no Default_Episode exists (the Latest_Pair is not a Published_Episode and no Listed_Episode exists). In criteria 3.1 and 3.2, "no Published_Episode" means "no Default_Episode". Criteria 3.4 and 3.5 apply to the Latest_Pair.
+
+1. IF no Default_Episode exists, THEN WHEN a client sends `GET /`, THE Web_Service SHALL respond with status 200 and a page containing the Empty_State_Message as visible text.
+2. IF no Default_Episode exists, THEN THE Web_Player SHALL omit the `<audio>` element from the page.
 3. THE Empty_State_Message SHALL state in plain English that no briefing has been published yet, and SHALL be defined in `src/config/`.
-4. IF the Episode_JSON exists but fails `parseEpisode`, THEN THE Episode_Loader SHALL return a typed error naming the invalid field, and THE Web_Service SHALL serve the Empty_State_Message page.
-5. IF the Episode_JSON exists and parses but the Episode_MP3 is missing or empty, THEN THE Episode_Loader SHALL return a typed error, and THE Web_Service SHALL serve the Empty_State_Message page.
+4. IF the Latest_Pair Episode_JSON exists but fails `parseEpisode`, THEN THE Episode_Loader SHALL return a typed error naming the invalid field, and THE Web_Service SHALL serve the Empty_State_Message page when no Listed_Episode exists, and otherwise the newest Listed_Episode as the Default_Episode.
+5. IF the Latest_Pair Episode_JSON exists and parses but the Latest_Pair Episode_MP3 is missing or empty, THEN THE Episode_Loader SHALL return a typed error, and THE Web_Service SHALL serve the Empty_State_Message page when no Listed_Episode exists, and otherwise the newest Listed_Episode as the Default_Episode.
 6. IF the Data_Dir does not exist, THEN THE Web_Service SHALL start successfully, and THE Web_Player SHALL serve the Empty_State_Message page.
 7. WHEN the Pipeline publishes a Published_Episode while the Web_Service is running, THE Web_Service SHALL serve that episode on the next request without a restart.
 
@@ -75,6 +78,8 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 **User Story:** As a client developer, I want the Episode_JSON at a stable URL, so that other surfaces can read the same published episode.
 
 #### Acceptance Criteria
+
+Criteria 4.1 to 4.4 apply equally to the `episode.json` of an Archive_Copy selected by the `episode` query value (`episode-archive` Requirement 9.7); "Published_Episode" then means that Listed_Episode.
 
 1. WHEN a client sends `GET /episode.json` and a Published_Episode exists, THE Web_Service SHALL respond with status 200, content type `application/json; charset=utf-8` and the unmodified bytes of the Episode_JSON file.
 2. IF no Published_Episode exists, THEN WHEN a client sends `GET /episode.json`, THE Web_Service SHALL respond with status 404 and a JSON body containing an `error` field with a stable code.
@@ -86,6 +91,8 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 **User Story:** As a student on a phone, I want the audio to start playing quickly and to seek, so that the player is ready in under one second.
 
 #### Acceptance Criteria
+
+Criteria 5.1 to 5.12 apply equally to the MP3 of an Archive_Copy selected by the `episode` query value (`episode-archive` Requirement 9.6); "Published_Episode" then means that Listed_Episode.
 
 1. WHEN a client sends `GET /episode.mp3` without a `Range` header and a Published_Episode exists, THE Web_Service SHALL respond with status 200, content type `audio/mpeg`, a `Content-Length` header equal to the file size in bytes and an `Accept-Ranges: bytes` header.
 2. WHEN a client sends a Range_Request for `/episode.mp3` whose range lies within the file, THE Web_Service SHALL respond with status 206, a `Content-Range` header of the form `bytes <start>-<end>/<size>`, a `Content-Length` header equal to the number of bytes returned and exactly the requested bytes.
@@ -106,7 +113,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 
 #### Acceptance Criteria
 
-1. WHEN the Web_Service builds a response for `GET /`, THE Episode_Loader SHALL read the Episode_JSON and the Episode_MP3 metadata (existence and size) in the same request.
+1. WHEN the Web_Service builds a response for `GET /`, THE Episode_Loader SHALL read the Episode_JSON and the Episode_MP3 metadata (existence and size) of the Selected_Episode, the Archive_Index and the Archive_Copies of the Listed_Episodes in the same request.
 2. WHEN a range-based response for `/episode.mp3` is started, THE Web_Service SHALL compute `Content-Range` and `Content-Length` from the size of the file handle it streams from.
 3. WHEN the Pipeline replaces the Episode_MP3 while a response is streaming, THE Web_Service SHALL complete the response from the file handle opened at the start of that response.
 4. THE Web_Service SHALL read the Data_Dir only, and SHALL NOT create, modify, rename or delete any file in the Data_Dir.
@@ -129,11 +136,11 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 
 #### Acceptance Criteria
 
-1. THE Web_Service SHALL respond only to the routes `/`, `/episode.json`, `/episode.mp3` and `/healthz`, and SHALL map each route to a fixed file name or fixed handler, not to a path built from the request URL.
+1. THE Web_Service SHALL respond only to the routes `/`, `/episode.json`, `/episode.mp3` and `/healthz` (the route set stays fixed; `campus-signal-frontend` adds `/signal.css` and `/player.js`), and SHALL map each route to a fixed file name or fixed handler, not to a path built from the request URL. The routes `/`, `/episode.json` and `/episode.mp3` accept the `episode` query parameter (`episode-archive` Requirement 9).
 2. IF a request targets any other path, THEN THE Web_Service SHALL respond with status 404 and a JSON body containing an `error` field with a stable code.
 3. IF a request uses a method other than `GET` or `HEAD`, THEN THE Web_Service SHALL respond with status 405 and an `Allow: GET, HEAD` header.
 4. WHEN a client sends `GET /healthz`, THE Web_Service SHALL respond with status 200 and a JSON body stating the service is up, whether or not a Published_Episode exists.
-5. THE Web_Service SHALL ignore the query string when routing, and SHALL never use any part of the request URL to build a file system path.
+5. THE Web_Service SHALL ignore the query string when routing, and SHALL never use any part of the request URL to build a file system path. The `episode` query value SHALL be used only as a lookup key compared by string equality to the `id` values read from the Archive_Index; the Archive_Copy path is built only from the matched `id` value.
 6. THE Web_Service SHALL include the response headers `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` on every response.
 7. IF an unexpected error occurs while handling a request, THEN THE Web_Service SHALL respond with status 500 and a JSON body containing an `error` field with a stable code, and SHALL keep serving later requests.
 8. THE Web_Service SHALL set a request header timeout and an overall socket idle timeout from Web_Config, in milliseconds.
@@ -158,7 +165,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 #### Acceptance Criteria
 
 1. WHEN a request completes, THE Web_Service SHALL write one Request_Log_Line as a single JSON line using the existing `src/lib/log.ts` logger.
-2. THE Request_Log_Line SHALL contain `route` (one of the fixed routes or `other`), `method`, `status`, `durationMs`, `bytesSent` and `requestId`.
+2. THE Request_Log_Line SHALL contain `route` (one of the fixed routes or `other`), `method`, `status`, `durationMs`, `bytesSent` and `requestId`, and SHALL contain an `episodeId` field only when the `episode` value matched a Listed_Episode (`episode-archive` Requirement 9.11).
 3. WHEN a response is a range response, THE Request_Log_Line SHALL also contain the served `rangeStart` and `rangeEnd`.
 4. WHEN the Web_Service starts, THE Web_Service SHALL write one log line with the port, host and Data_Dir, and one log line stating whether a Published_Episode was found.
 5. THE Request_Log_Line SHALL omit request headers, cookies and the query string.
@@ -170,7 +177,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 
 #### Acceptance Criteria
 
-1. THE Web_Service SHALL import from the publish layer only the read-side items (`parseEpisode`, the `EpisodeJson` type and the Episode file name constants) and from `src/config/`, `src/lib/` and `src/types.ts`.
+1. THE Web_Service SHALL import from the publish layer only the read-side items (`parseEpisode`, `parseArchiveIndex`, their types, the `EpisodeJson` type and the Episode and archive file name constants; `episode-archive` Requirement 17.8) and from `src/config/`, `src/lib/` and `src/types.ts`.
 2. THE Web_Service SHALL NOT import any module from `src/ingest/`, `src/summarize/`, `src/tts/`, `src/select/`, `src/ground/`, `src/length/` or `src/pipeline/`, and no module in those directories SHALL import the Web_Service.
 3. THE Web_Service SHALL NOT import `publish.ts` write functions, so that only the Pipeline writes Episode files.
 4. THE Web_Service SHALL use `node:http` and Node built-in modules only, and SHALL add no runtime dependency to `package.json`.
@@ -189,7 +196,7 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 3. FOR ALL file sizes greater than 0 and all satisfiable ranges, THE Range_Parser SHALL return a range where `0 <= start <= end < size`.
 4. FOR ALL ranges returned by the Range_Parser, the number of bytes in the response SHALL equal `end - start + 1`.
 5. FOR ALL Episode_JSON values, THE Page_Renderer SHALL produce HTML in which every story `title` and `script` appears as escaped text, and no raw `<` from an Episode_JSON value appears as markup.
-6. FOR ALL Episode_JSON values, THE Page_Renderer SHALL produce a page with exactly one `<h1>`, one `<audio controls>` element and one heading per story.
+6. FOR ALL Episode_JSON values, THE Page_Renderer SHALL produce a page with exactly one `<h1>`, one `<audio controls>` element and one heading per story, counting story headings inside the Transcript region only.
 7. FOR ALL Range headers formatted from a valid range by a range formatter, parsing the formatted header SHALL return the same range (round-trip property).
 8. THE Range_Parser SHALL treat a header value that does not start with `bytes=` as not-a-range, and THE Web_Service SHALL then respond as if no `Range` header was sent.
 
@@ -213,8 +220,8 @@ The page has no visual design yet. It uses semantic HTML, the native `<audio con
 #### Acceptance Criteria
 
 1. THE test suite SHALL cover the Range_Parser and the Page_Renderer with Vitest and fast-check property tests of at least 100 runs each, covering the properties in Requirement 12.
-2. THE test suite SHALL cover the routes with example tests that start the Web_Service on an ephemeral port against a temporary Data_Dir, including: published episode, no episode, corrupt Episode_JSON, missing MP3, `Range` 206 and 416 cases, `HEAD`, 304, 404, 405 and `/healthz`.
+2. THE test suite SHALL cover the routes with example tests that start the Web_Service on an ephemeral port against a temporary Data_Dir, including: published episode, no episode, corrupt Episode_JSON, missing MP3, `Range` 206 and 416 cases, `HEAD`, 304, 404, 405 and `/healthz`, and the archive routes: a valid `episode` value, an unknown, repeated, empty or non-approved `episode` value (404 `episode-not-found`), and a missing or corrupt Archive_Index.
 3. THE test suite SHALL use the existing test MP3 builder helper to create the Episode_MP3, and SHALL NOT call any real TTS or LLM service.
-4. THE test suite SHALL include an import-boundary test that fails when any module under the web directory imports from the forbidden layers in Requirement 11.2 or imports a publish write function.
+4. THE test suite SHALL include an import-boundary test that fails when any module under the web directory imports from the forbidden layers in Requirement 11.2 or imports a publish write function, and that covers the new read-side archive modules too.
 5. THE test suite SHALL include a test that a page rendered from an Episode_JSON with a `script` of `<script>alert(1)</script>` contains no executable script element.
-6. THE test suite SHALL include a test that a request to the Web_Service leaves every file in the Data_Dir unchanged.
+6. THE test suite SHALL include a test that a request to the Web_Service, including a request for an archive route, leaves every file in the Data_Dir (Latest_Pair, Archive_Index and Archive_Copies) unchanged.

@@ -1,21 +1,44 @@
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { EPISODE_MP3_FILE } from '../../publish/publish.js';
+import { ARCHIVE_DIR } from '../../publish/archive-index.js';
+import { findListedEpisode, loadListedEpisodes } from '../episode-loader.js';
 import { parseRange } from '../range.js';
 import { fileEtag, matchesIfNoneMatch } from './etag.js';
-import { jsonResult, type RouteContext, type RouteResult } from './route-types.js';
+import { singleQueryValue } from './query.js';
+import { archiveLogOf, episodeNotFound, jsonResult, withArchiveLog, type ArchiveLog, type RouteContext, type RouteResult } from './route-types.js';
 
 /**
  * GET/HEAD /episode.mp3. The size, mtime and stream all come from one opened
  * file handle; the file is streamed and never read whole into memory.
  */
 export async function episodeMp3(ctx: RouteContext): Promise<RouteResult> {
+  const param = singleQueryValue(ctx.url, 'episode');
+  if (param.kind === 'invalid') return episodeNotFound(ctx);
+
+  let mp3Path = join(ctx.dataDir, EPISODE_MP3_FILE);
+  let matchedId: string | undefined;
+  let archiveLog: ArchiveLog | undefined;
+  if (param.kind === 'value') {
+    const listed = loadListedEpisodes(ctx.dataDir);
+    archiveLog = archiveLogOf(listed);
+    const match = findListedEpisode(listed.episodes, param.value);
+    if (match === undefined) return withArchiveLog(episodeNotFound(ctx), archiveLog);
+    matchedId = match.id; // path comes from the index id, never from the request
+    mp3Path = join(ctx.dataDir, ARCHIVE_DIR, match.id, EPISODE_MP3_FILE);
+  }
+  const result = await serveMp3(ctx, mp3Path);
+  if (matchedId !== undefined) result.episodeId = matchedId;
+  return withArchiveLog(result, archiveLog);
+}
+
+async function serveMp3(ctx: RouteContext, mp3Path: string): Promise<RouteResult> {
   const isHead = ctx.method === 'HEAD';
   const noEpisode = (): RouteResult => jsonResult(404, { error: 'no-episode' }, {}, isHead);
 
   let handle;
   try {
-    handle = await open(join(ctx.dataDir, EPISODE_MP3_FILE), 'r');
+    handle = await open(mp3Path, 'r');
   } catch {
     return noEpisode();
   }
@@ -26,7 +49,7 @@ export async function episodeMp3(ctx: RouteContext): Promise<RouteResult> {
     if (!st.isFile() || st.size === 0) return noEpisode();
     const size = st.size;
 
-    const etag = await fileEtag(join(ctx.dataDir, EPISODE_MP3_FILE), st.mtimeMs, size);
+    const etag = await fileEtag(mp3Path, st.mtimeMs, size);
     const baseHeaders = { ETag: etag, 'Accept-Ranges': 'bytes' };
 
     if (matchesIfNoneMatch(headerValue(ctx.headers['if-none-match']), etag)) {

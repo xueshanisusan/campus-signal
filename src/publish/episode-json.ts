@@ -1,4 +1,5 @@
 import type { Result } from "../types.js";
+import { isRealDate } from "./date.js";
 
 export type EpisodeStory = { guid: string; title: string; script: string };
 
@@ -21,16 +22,6 @@ export function serializeEpisode(e: EpisodeJson): string {
 
 function fail(field: string, message: string): Result<EpisodeJson, EpisodeParseError> {
   return { ok: false, error: { kind: "invalid-field", field, message } };
-}
-
-function isRealDate(s: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const y = Number(s.slice(0, 4));
-  const m = Number(s.slice(5, 7));
-  const d = Number(s.slice(8, 10));
-  const dt = new Date(Date.UTC(2000, m - 1, d));
-  dt.setUTCFullYear(y);
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
 export function parseEpisode(json: string): Result<EpisodeJson, EpisodeParseError> {

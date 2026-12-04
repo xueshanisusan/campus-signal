@@ -402,8 +402,8 @@ async function publish(
 ```
 
 - `assembleScript` concatenates intro Template_Text, Survivor Story_Scripts in selection order, outro Template_Text (9.1). Intro states outlet and date once (9.2), and includes covered dates when the Selector widened (9.3, 3.4).
-- `publish` writes the MP3 to a temp path and renames it, then writes the Episode_JSON to a temp path and renames it — MP3 always before JSON, so published JSON never references a missing MP3 (10.3, 10.4).
-- `publish` is the only function anywhere in the codebase that writes Episode files (10.5); this is enforced by code organization (only `publish.ts` imports the episode-file-write primitive) rather than by a runtime check.
+- `publish` writes the Archive_Copy and its Archive_Index entry first, then the Latest_Pair. In each group it writes the MP3 to a temp path and renames it, then the Episode_JSON to a temp path and renames it — MP3 always before JSON, so published JSON never references a missing MP3 (10.3, 10.4; amended by `episode-archive`).
+- `publish` is the only function anywhere in the codebase that writes Episode files and archive files, and the Backfill_Script writes them through it (10.5, amended by `episode-archive`); this is enforced by code organization (only `publish.ts` imports the episode-file-write primitive) rather than by a runtime check.
 
 ### Episode JSON codec (`src/publish/episode-json.ts`)
 
@@ -415,7 +415,7 @@ See the dedicated **Build lock, single-flight and deadline** subsection below.
 
 ### Pre-generation and cost guards
 
-TTS spend happens only in the batch job (17.1, 17.2). The production build runs `scripts/build-briefing.ts` against the production MIT News feed on the existing 20-minute cron. It synthesizes once per campus per day and again only when the Selected_Set changes (11.2 to 11.4). Two guards keep spend bounded:
+TTS spend happens only in batch entry points: the cron build (17.1, 17.2) and, as a second entry point amended in by `episode-archive`, the manual Backfill_Script `scripts/backfill-archive.ts`, which spends only under that spec's Requirements 4 and 6. No request handler spends. The production build runs `scripts/build-briefing.ts` against the production MIT News feed on the existing 20-minute cron. It synthesizes once per campus per day and again only when the Selected_Set changes (11.2 to 11.4). Two guards keep spend bounded:
 
 - **Unchanged set.** The Selected_Set comparison (step 3 of the run) happens before any LLM or TTS call, so an equal set makes no TTS call (17.5, 11.3).
 - **Publishing nothing.** An empty selection, zero Survivors, a script under 150 words or over the Length_Budget all end the build before the `tts` stage, so none of them calls TTS (17.6, 8.4, 8.5). A too-short MP3 is only known after synthesis (9.10) and so cannot be avoided cheaply.

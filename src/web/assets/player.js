@@ -130,6 +130,11 @@
   var heroVisible = true;
   var rafId = 0;
   var hadControlsAttribute = audio.hasAttribute('controls');
+  /** Ids of the Listed_Episodes, in list order. Empty when the page has no Transmission_Log. */
+  var episodeIds = [];
+  var selectedId = '';
+  var switchToken = 0;
+  var heroButton = null;
 
   function reducedMotion() {
     return !!(motionQuery && motionQuery.matches);
@@ -161,7 +166,8 @@
 
   function renderDial(p) {
     if (needle) needle.setAttribute('transform', 'rotate(' + progressToNeedleDegrees(p) + ' ' + NEEDLE_PIVOT + ')');
-    if (knobPointer) knobPointer.style.transform = 'rotate(' + progressToKnobDegrees(p) + 'deg)';
+    // With a Transmission_Log the knob shows the selected episode (renderKnob), not playback progress.
+    if (knobPointer && episodeIds.length === 0) knobPointer.style.transform = 'rotate(' + progressToKnobDegrees(p) + 'deg)';
     if (odo) odo.textContent = progressToOdometer(p, ODOMETER_BASE_MILES);
   }
 
@@ -396,9 +402,270 @@
     audio.removeAttribute('controls');
   }
 
+  // ---- episode switching (archive) ----
+
+  /** Knob rotation for the first listed episode, degrees (mirrors progress.ts). */
+  var KNOB_FIRST_ITEM_DEGREES = -80;
+  /** Knob rotation for the last listed episode, degrees (mirrors progress.ts). */
+  var KNOB_LAST_ITEM_DEGREES = 80;
+  /** Text announced in the live region, followed by the episode date. */
+  var LOADED_TEXT = 'Loaded episode';
+  var HERO_PLAY_TEXT = 'Play';
+  var HERO_PAUSE_TEXT = 'Pause';
+  var EPISODE_JSON_PATH = '/episode.json?episode=';
+  var EPISODE_MP3_PATH = '/episode.mp3?episode=';
+  var PAGE_PATH = '/?episode=';
+
+  function knobAngleForSelection(count, selectedIndex) {
+    if (typeof count !== 'number' || Math.floor(count) !== count || count <= 0) return KNOB_START_DEGREES;
+    if (typeof selectedIndex !== 'number' || Math.floor(selectedIndex) !== selectedIndex) return KNOB_START_DEGREES;
+    if (selectedIndex < 0 || selectedIndex >= count) return KNOB_START_DEGREES;
+    if (count === 1) return 0;
+    return KNOB_FIRST_ITEM_DEGREES +
+      ((KNOB_LAST_ITEM_DEGREES - KNOB_FIRST_ITEM_DEGREES) * selectedIndex) / (count - 1);
+  }
+
+  function idFromHref(href) {
+    var match = /[?&]episode=([^&#]*)/.exec(String(href || ''));
+    if (!match) return '';
+    try {
+      return decodeURIComponent(match[1]);
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function allOf(selector) {
+    return document.querySelectorAll ? document.querySelectorAll(selector) : [];
+  }
+
+  function setTransition(el) {
+    if (el && el.style) el.style.transition = reducedMotion() ? 'none' : '';
+  }
+
+  function renderSelection() {
+    var links = allOf('.log-link');
+    for (var i = 0; i < links.length; i += 1) {
+      if (idFromHref(links[i].getAttribute('href')) === selectedId) links[i].setAttribute('aria-current', 'true');
+      else links[i].removeAttribute('aria-current');
+    }
+    var marks = allOf('.lamp[data-episode-id], .tuner-ring [data-episode-id]');
+    for (var j = 0; j < marks.length; j += 1) {
+      setTransition(marks[j]);
+      marks[j].classList.toggle('on', marks[j].getAttribute('data-episode-id') === selectedId);
+    }
+    renderKnob();
+  }
+
+  function renderKnob() {
+    if (!knobPointer || episodeIds.length === 0) return;
+    setTransition(knobPointer);
+    knobPointer.style.transform = 'rotate(' + knobAngleForSelection(episodeIds.length, episodeIds.indexOf(selectedId) < 0 ? undefined : episodeIds.indexOf(selectedId)) + 'deg)';
+  }
+
+  function clearChildren(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function isEpisodeData(data) {
+    if (!data || typeof data.generatedFor !== 'string' || !Array.isArray(data.stories)) return false;
+    for (var i = 0; i < data.stories.length; i += 1) {
+      var s = data.stories[i];
+      if (!s || typeof s.title !== 'string' || typeof s.script !== 'string') return false;
+    }
+    return true;
+  }
+
+  function applyEpisode(id, data) {
+    audio.src = EPISODE_MP3_PATH + encodeURIComponent(id);
+
+    var transcript = document.getElementById('transcript');
+    if (transcript) {
+      clearChildren(transcript);
+      for (var i = 0; i < data.stories.length; i += 1) {
+        var article = document.createElement('article');
+        article.className = 'story panel';
+        var h2 = document.createElement('h2');
+        h2.textContent = data.stories[i].title;
+        var p = document.createElement('p');
+        p.textContent = data.stories[i].script;
+        article.appendChild(h2);
+        article.appendChild(p);
+        transcript.appendChild(article);
+      }
+    }
+
+    var facts = document.getElementById('episode-facts');
+    if (facts) {
+      var before = facts.textContent || '';
+      var cut = before.lastIndexOf(', ');
+      facts.textContent = (cut >= 0 ? before.slice(0, cut + 2) : '') + data.generatedFor;
+    }
+
+    var sets = allOf('.ticker-set');
+    for (var k = 0; k < sets.length; k += 1) {
+      clearChildren(sets[k]);
+      for (var m = 0; m < data.stories.length; m += 1) {
+        var span = document.createElement('span');
+        span.textContent = data.stories[m].title;
+        sets[k].appendChild(span);
+      }
+    }
+
+    selectedId = id;
+    renderSelection();
+    clearMessage();
+    render(false);
+  }
+
+  function announce(text) {
+    var region = document.getElementById('announcer');
+    if (region) region.textContent = text;
+  }
+
+  function navigateNormally(id) {
+    try {
+      window.location.assign(PAGE_PATH + encodeURIComponent(id));
+    } catch (error) { /* nothing more to do */ }
+  }
+
+  /** Load one episode in place. `userAction` starts playback; `push` records history. Falls back to navigation. */
+  function switchEpisode(id, userAction, push, focusEl) {
+    switchToken += 1;
+    var token = switchToken;
+    var fail = function () {
+      if (token === switchToken) navigateNormally(id);
+    };
+    var request;
+    try {
+      request = window.fetch(EPISODE_JSON_PATH + encodeURIComponent(id), {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+    } catch (error) {
+      fail();
+      return;
+    }
+    request.then(function (response) {
+      if (!response || !response.ok) throw new Error('episode request failed');
+      return response.json();
+    }).then(function (data) {
+      if (token !== switchToken) return;
+      if (!isEpisodeData(data)) throw new Error('episode data invalid');
+      applyEpisode(id, data);
+      if (push && window.history && typeof window.history.pushState === 'function') {
+        window.history.pushState({ episode: id }, '', PAGE_PATH + encodeURIComponent(id));
+      }
+      announce(LOADED_TEXT + ' ' + data.generatedFor);
+      if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
+      if (userAction) {
+        var result;
+        try {
+          result = audio.play();
+        } catch (error) {
+          onPlayRejected(error);
+          return;
+        }
+        if (result && typeof result.then === 'function') result.then(null, onPlayRejected);
+      }
+    }).then(null, fail);
+  }
+
+  function closestOf(node, selector) {
+    while (node && typeof node.matches === 'function') {
+      if (node.matches(selector)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function onDocumentClick(event) {
+    if (!event || event.defaultPrevented) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!window.fetch || typeof window.fetch !== 'function') return;
+    var target = event.target;
+
+    var link = closestOf(target, '.log-link');
+    if (link) {
+      var linkId = idFromHref(link.getAttribute('href'));
+      if (linkId === '') return;
+      event.preventDefault();
+      switchEpisode(linkId, true, true, link);
+      return;
+    }
+
+    var mark = closestOf(target, '[data-episode-id]');
+    if (mark) {
+      var markId = mark.getAttribute('data-episode-id');
+      if (!markId) return;
+      event.preventDefault();
+      switchEpisode(markId, true, true, null);
+      return;
+    }
+
+    if (closestOf(target, '#knob') && episodeIds.length > 0) {
+      var at = episodeIds.indexOf(selectedId);
+      event.preventDefault();
+      switchEpisode(episodeIds[(at + 1) % episodeIds.length], true, true, null);
+    }
+  }
+
+  function onPopState() {
+    var id = idFromHref(window.location && window.location.search);
+    if (id === '' || episodeIds.indexOf(id) < 0 || typeof window.fetch !== 'function') {
+      try {
+        window.location.reload();
+      } catch (error) { /* nothing more to do */ }
+      return;
+    }
+    switchEpisode(id, false, false, null);
+  }
+
+  function renderHeroButton() {
+    if (!heroButton) return;
+    var playing = !audio.paused && !audio.ended;
+    heroButton.setAttribute('aria-label', playing ? PAUSE_LABEL : PLAY_LABEL);
+    heroButton.textContent = playing ? HERO_PAUSE_TEXT : HERO_PLAY_TEXT;
+  }
+
+  function setupHeroButton() {
+    var content = hero && hero.querySelector ? hero.querySelector('.ws-content') : null;
+    if (!content) return;
+    heroButton = document.createElement('button');
+    heroButton.type = 'button';
+    heroButton.className = 'hero-play';
+    heroButton.addEventListener('click', togglePlayback);
+    audio.addEventListener('play', renderHeroButton);
+    audio.addEventListener('pause', renderHeroButton);
+    audio.addEventListener('ended', renderHeroButton);
+    content.appendChild(heroButton);
+    renderHeroButton();
+  }
+
+  function setupEpisodes() {
+    var links = allOf('.log-link');
+    for (var i = 0; i < links.length; i += 1) {
+      var id = idFromHref(links[i].getAttribute('href'));
+      if (id !== '') episodeIds.push(id);
+      if (links[i].getAttribute('aria-current') !== null && id !== '') selectedId = id;
+    }
+    if (selectedId === '') selectedId = idFromHref(audio.getAttribute('src'));
+    if (episodeIds.length === 0) return;
+    renderSelection();
+    document.addEventListener('click', onDocumentClick);
+    if (typeof window.addEventListener === 'function') window.addEventListener('popstate', onPopState);
+  }
+
   try {
     setup();
   } catch (error) {
     teardown();
   }
+
+  try {
+    setupHeroButton();
+    setupEpisodes();
+  } catch (error) { /* progressive enhancement: the page still works without it */ }
 })();

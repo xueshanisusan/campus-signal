@@ -30,7 +30,7 @@ function removeQuietly(path: string): void {
  * Writes one file via temp name + rename. The ownership check runs immediately
  * before the rename; if it fails the temp file is removed and nothing becomes visible.
  */
-function writeAtomically(
+export function writeAtomically(
   dir: string,
   name: string,
   data: Buffer | string,
